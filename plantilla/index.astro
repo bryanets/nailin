@@ -1,0 +1,14 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const mensaje: string = 'Astro + TypeScript + Tailwind sin React';
+---
+
+<Layout title="Inicio">
+  <main class="mx-auto max-w-3xl px-6 py-16">
+    <h1 class="text-3xl font-bold tracking-tight text-white">{mensaje}</h1>
+    <p class="mt-3 text-slate-300">
+      Listo para escribir componentes `.astro` y módulos `.ts`.
+    </p>
+  </main>
+</Layout>

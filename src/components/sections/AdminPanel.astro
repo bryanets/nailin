@@ -1,0 +1,1034 @@
+---
+import Icon from '@components/ui/Icon.astro';
+---
+
+<div class="min-h-screen flex flex-col">
+  <header class="sticky top-0 z-30 bg-cream-50/90 backdrop-blur-md border-b border-sand">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-sage-100 border border-sage-200 flex items-center justify-center text-sage-700 shrink-0">
+          <Icon name="calendar" class="w-5 h-5" strokeWidth={1.7} />
+        </div>
+        <div class="leading-tight">
+          <h1 class="font-serif text-xl sm:text-2xl font-semibold text-ink">Gestión de Agenda</h1>
+          <p class="text-[11px] uppercase tracking-[0.14em] text-muted">
+            Panel administrativo • Modo prototipo
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <a
+          href="/pacientes"
+          class="inline-flex items-center rounded-full border border-sand bg-cream-50 hover:bg-sage-50 text-ink text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 sm:py-2.5 transition-colors whitespace-nowrap"
+        >
+          Pacientes
+        </a>
+        <a
+          href="/"
+          class="hidden sm:inline-flex items-center rounded-full border border-sand bg-cream-50 hover:bg-sage-50 text-ink text-xs sm:text-sm font-medium px-4 py-2.5 transition-colors whitespace-nowrap"
+        >
+          ← Ver sitio
+        </a>
+        <button
+          id="adminLogoutBtn"
+          type="button"
+          class="inline-flex items-center rounded-full border border-sand bg-cream-50 hover:bg-terracotta-50 text-muted hover:text-terracotta-500 text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 sm:py-2.5 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Salir
+        </button>
+        <button
+          id="saveAllChangesBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-full bg-sage-600 hover:bg-sage-700 text-cream-50 text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2.5 shadow-soft transition-all active:scale-[0.98] cursor-pointer"
+        >
+          <svg
+            class="w-4 h-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          <span>Guardar cambios</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 space-y-8">
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="rounded-2xl bg-cream-50 border border-sand p-5 shadow-card">
+        <span class="text-xs uppercase tracking-wider font-medium text-muted">Por confirmar</span>
+        <div class="flex items-baseline justify-between mt-2">
+          <p id="kpiPending" class="font-serif text-4xl font-semibold text-terracotta-500">0</p>
+          <span class="text-[11px] rounded-full bg-terracotta-50 text-terracotta-500 px-2.5 py-0.5 font-medium">
+            Pago pendiente
+          </span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-cream-50 border border-sand p-5 shadow-card">
+        <span class="text-xs uppercase tracking-wider font-medium text-muted">Confirmadas</span>
+        <div class="flex items-baseline justify-between mt-2">
+          <p id="kpiConfirmed" class="font-serif text-4xl font-semibold text-sage-700">0</p>
+          <span class="text-[11px] rounded-full bg-sage-100 text-sage-800 px-2.5 py-0.5 font-medium">
+            Agendadas
+          </span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-cream-50 border border-sand p-5 shadow-card">
+        <span class="text-xs uppercase tracking-wider font-medium text-muted">Días activos</span>
+        <div class="flex items-baseline justify-between mt-2">
+          <p id="kpiActiveDays" class="font-serif text-4xl font-semibold text-ink">0</p>
+          <span class="text-[11px] text-muted">de 7 días</span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-cream-50 border border-sand p-5 shadow-card">
+        <span class="text-xs uppercase tracking-wider font-medium text-muted">
+          Fechas bloqueadas
+        </span>
+        <div class="flex items-baseline justify-between mt-2">
+          <p id="kpiBlocked" class="font-serif text-4xl font-semibold text-ink">0</p>
+          <span class="text-[11px] text-muted">no disponibles</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="inline-flex p-1.5 rounded-2xl bg-cream-200/80 border border-sand/80 overflow-x-auto max-w-full">
+      <button
+        type="button"
+        id="navTabAppointments"
+        class="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-cream-50 text-sage-800 shadow-sm whitespace-nowrap cursor-pointer"
+      >
+        Citas recibidas
+      </button>
+      <button
+        type="button"
+        id="navTabSchedule"
+        class="px-5 py-2.5 rounded-xl text-sm font-medium transition-all text-muted hover:text-ink whitespace-nowrap cursor-pointer"
+      >
+        Horarios y disponibilidad
+      </button>
+    </div>
+
+    <section id="sectionSchedule" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-7">
+      <div class="lg:col-span-8 rounded-3xl bg-cream-50 border border-sand p-6 sm:p-7 shadow-card space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-sand/80">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-ink">
+              Disponibilidad semanal (Teleconsulta)
+            </h2>
+            <p class="text-xs sm:text-sm text-muted mt-0.5">
+              Activa los días de atención y configura los horarios de 35 minutos.
+            </p>
+          </div>
+          <span class="inline-flex items-center self-start sm:self-auto rounded-full bg-sage-100 border border-sage-200 text-sage-800 text-xs font-semibold px-3 py-1">
+            Agenda en línea
+          </span>
+        </div>
+
+        <div class="rounded-2xl bg-sage-50/90 border border-sage-200 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-sage-900">Generador rápido de horarios</h3>
+              <p class="text-xs text-sage-700">
+                Escoge a qué día(s) aplicar un rango de atención y crea los cupos al instante.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs shrink-0">
+              <button
+                type="button"
+                id="genSelectAllBtn"
+                class="text-sage-800 hover:underline font-medium cursor-pointer"
+              >
+                Todos
+              </button>
+              <span class="text-sage-300">•</span>
+              <button
+                type="button"
+                id="genSelectNoneBtn"
+                class="text-sage-700 hover:underline cursor-pointer"
+              >
+                Ninguno
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="block text-[11px] uppercase tracking-wider font-semibold text-sage-800">
+              Aplicar a:
+            </span>
+            <div id="genDaysSelector" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label
+                for="genStartTime"
+                class="block text-[11px] uppercase tracking-wider font-semibold text-sage-800 mb-1"
+              >
+                Desde
+              </label>
+              <input
+                id="genStartTime"
+                type="time"
+                value="09:00"
+                class="w-full rounded-xl border border-sage-200 bg-cream-50 px-3 py-2 text-xs font-medium text-ink focus:outline-none focus:border-sage-600"
+              />
+            </div>
+            <div>
+              <label
+                for="genEndTime"
+                class="block text-[11px] uppercase tracking-wider font-semibold text-sage-800 mb-1"
+              >
+                Hasta
+              </label>
+              <input
+                id="genEndTime"
+                type="time"
+                value="21:00"
+                class="w-full rounded-xl border border-sage-200 bg-cream-50 px-3 py-2 text-xs font-medium text-ink focus:outline-none focus:border-sage-600"
+              />
+            </div>
+            <div>
+              <label
+                for="genDuration"
+                class="block text-[11px] uppercase tracking-wider font-semibold text-sage-800 mb-1"
+              >
+                Duración (min)
+              </label>
+              <input
+                id="genDuration"
+                type="number"
+                min="10"
+                max="120"
+                step="5"
+                value="35"
+                class="w-full rounded-xl border border-sage-200 bg-cream-50 px-3 py-2 text-xs font-medium text-ink focus:outline-none focus:border-sage-600"
+              />
+            </div>
+            <div>
+              <label
+                for="genBuffer"
+                class="block text-[11px] uppercase tracking-wider font-semibold text-sage-800 mb-1"
+              >
+                Margen (min)
+              </label>
+              <input
+                id="genBuffer"
+                type="number"
+                min="0"
+                max="60"
+                step="5"
+                value="15"
+                class="w-full rounded-xl border border-sage-200 bg-cream-50 px-3 py-2 text-xs font-medium text-ink focus:outline-none focus:border-sage-600"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <p id="genPreviewText" class="text-xs text-sage-700 font-medium"></p>
+            <button
+              type="button"
+              id="applyGeneratedSlotsBtn"
+              class="inline-flex items-center gap-1.5 rounded-full bg-sage-600 hover:bg-sage-700 text-cream-50 text-xs font-semibold px-4 py-2 transition-all active:scale-[0.98] cursor-pointer"
+            >
+              <span>Aplicar horarios generados</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="weeklyDaysContainer" class="space-y-4"></div>
+      </div>
+
+      <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-28 lg:self-start">
+        <div class="rounded-3xl bg-cream-50 border border-sand p-6 shadow-card space-y-5">
+          <div>
+            <h2 class="font-serif text-2xl font-semibold text-ink">Bloquear fechas</h2>
+            <p class="text-xs text-muted mt-1 leading-relaxed">
+              Usa esta opción para feriados, vacaciones o días en los que no abrirás agenda.
+            </p>
+          </div>
+
+          <form id="blockDateForm" class="space-y-3">
+            <div>
+              <label
+                for="blockDateInput"
+                class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1"
+              >
+                Fecha
+              </label>
+              <input
+                id="blockDateInput"
+                type="date"
+                required
+                data-datepicker
+                data-dp-placeholder="Elige la fecha a bloquear"
+                class="w-full rounded-xl border border-sand bg-cream-100 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-sage-600 focus:ring-2 focus:ring-sage-100"
+              />
+            </div>
+            <div>
+              <label
+                for="blockReasonInput"
+                class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1"
+              >
+                Motivo (opcional)
+              </label>
+              <input
+                id="blockReasonInput"
+                type="text"
+                placeholder="Ej. Feriado, congreso, descanso"
+                class="w-full rounded-xl border border-sand bg-cream-100 px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-sage-600 focus:ring-2 focus:ring-sage-100"
+              />
+            </div>
+            <button
+              type="submit"
+              class="w-full rounded-full bg-sage-600 hover:bg-sage-700 text-cream-50 text-sm font-semibold py-2.5 transition-all active:scale-[0.98] cursor-pointer"
+            >
+              + Bloquear fecha
+            </button>
+          </form>
+
+          <div class="pt-4 border-t border-sand/80">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-muted mb-3">
+              Fechas bloqueadas
+            </p>
+            <div id="blockedDatesList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-sage-50 border border-sage-200 p-5 text-xs text-sage-800 leading-relaxed space-y-1.5">
+          <p class="font-semibold text-sage-900">Listo para conectar con Firebase</p>
+          <p>
+            Al integrar Firestore, estos datos se guardarán en las colecciones{' '}
+            <code class="bg-cream-50 px-1.5 py-0.5 rounded border border-sage-200">
+              availability_config
+            </code>{' '}
+            y{' '}
+            <code class="bg-cream-50 px-1.5 py-0.5 rounded border border-sage-200">
+              blocked_dates
+            </code>
+            .
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="sectionAppointments" class="space-y-5">
+      <div class="rounded-3xl bg-cream-50 border border-sand p-6 sm:p-7 shadow-card space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-ink">Citas recibidas</h2>
+            <p class="text-xs sm:text-sm text-muted mt-0.5">
+              Confirma el cupo cuando recibas el comprobante de pago por WhatsApp.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-filter="all"
+              id="filterAll"
+              class="rounded-full px-4 py-1.5 text-xs font-semibold bg-sage-600 text-cream-50 transition-all cursor-pointer"
+            >
+              Todas
+            </button>
+            <button
+              type="button"
+              data-filter="pending_payment"
+              id="filterPending"
+              class="rounded-full px-4 py-1.5 text-xs font-medium bg-cream-100 border border-sand text-muted hover:text-ink transition-all cursor-pointer"
+            >
+              Por confirmar
+            </button>
+            <button
+              type="button"
+              data-filter="confirmed"
+              id="filterConfirmed"
+              class="rounded-full px-4 py-1.5 text-xs font-medium bg-cream-100 border border-sand text-muted hover:text-ink transition-all cursor-pointer"
+            >
+              Confirmadas
+            </button>
+          </div>
+        </div>
+
+        <div id="appointmentsCardsBody" class="md:hidden space-y-3"></div>
+
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="border-b border-sand text-[11px] uppercase tracking-wider text-muted">
+                <th class="pb-3 font-semibold">Código</th>
+                <th class="pb-3 font-semibold">Paciente</th>
+                <th class="pb-3 font-semibold">Modalidad</th>
+                <th class="pb-3 font-semibold">Fecha y hora</th>
+                <th class="pb-3 font-semibold">Estado</th>
+                <th class="pb-3 font-semibold text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="appointmentsTableBody" class="divide-y divide-sand/60 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden">
+    <div class="toast-enter rounded-2xl bg-sage-800 text-cream-50 px-5 py-3 shadow-soft text-sm font-medium flex items-center gap-2.5 border border-sage-700">
+      <svg
+        class="w-4 h-4 text-sage-200 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <span id="toastMessage">Cambios guardados</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { ADMIN_STORAGE_KEY, DEFAULT_ADMIN_STATE } from '@data/admin-defaults';
+  import { computeRangeSlots } from '@lib/schedule';
+  import { initGlassDatePickers } from '@lib/datepicker';
+  import { clearSession } from '@lib/auth';
+  import type { AdminState, AppointmentStatus } from '@app-types/admin';
+
+  type FilterMode = 'all' | 'pending_payment' | 'confirmed';
+
+  const cloneDefaults = (): AdminState =>
+    JSON.parse(JSON.stringify(DEFAULT_ADMIN_STATE)) as AdminState;
+
+  const loadState = (): AdminState => {
+    try {
+      const saved = localStorage.getItem(ADMIN_STORAGE_KEY);
+      if (saved) return JSON.parse(saved) as AdminState;
+    } catch {
+      // ignore storage errors
+    }
+    return cloneDefaults();
+  };
+
+  let state: AdminState = loadState();
+  let currentFilter: FilterMode = 'all';
+  let selectedGenDayIds: string[] = ['monday'];
+  let toastTimer: number | undefined;
+
+  const persistState = () => {
+    try {
+      localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const escapeHtml = (value: string): string =>
+    value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+
+  const showToast = (msg: string) => {
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMessage');
+    if (!toast || !toastMsg) return;
+    toastMsg.textContent = msg;
+    toast.classList.remove('hidden');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.classList.add('hidden');
+    }, 2400);
+  };
+
+  const renderKPIs = () => {
+    const pending = state.appointments.filter((a) => a.status === 'pending_payment').length;
+    const confirmed = state.appointments.filter((a) => a.status === 'confirmed').length;
+    const activeDays = state.weeklySchedule.filter((d) => d.isActive).length;
+
+    const kpiPending = document.getElementById('kpiPending');
+    const kpiConfirmed = document.getElementById('kpiConfirmed');
+    const kpiActiveDays = document.getElementById('kpiActiveDays');
+    const kpiBlocked = document.getElementById('kpiBlocked');
+
+    if (kpiPending) kpiPending.textContent = String(pending);
+    if (kpiConfirmed) kpiConfirmed.textContent = String(confirmed);
+    if (kpiActiveDays) kpiActiveDays.textContent = String(activeDays);
+    if (kpiBlocked) kpiBlocked.textContent = String(state.blockedDates.length);
+  };
+
+  const switchSection = (section: 'appointments' | 'schedule') => {
+    const schedSec = document.getElementById('sectionSchedule');
+    const apptSec = document.getElementById('sectionAppointments');
+    const tabSched = document.getElementById('navTabSchedule');
+    const tabAppt = document.getElementById('navTabAppointments');
+    const activeCls =
+      'px-5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-cream-50 text-sage-800 shadow-sm whitespace-nowrap cursor-pointer';
+    const inactiveCls =
+      'px-5 py-2.5 rounded-xl text-sm font-medium transition-all text-muted hover:text-ink whitespace-nowrap cursor-pointer';
+
+    if (section === 'schedule') {
+      schedSec?.classList.remove('hidden');
+      apptSec?.classList.add('hidden');
+      if (tabSched) tabSched.className = activeCls;
+      if (tabAppt) tabAppt.className = inactiveCls;
+    } else {
+      apptSec?.classList.remove('hidden');
+      schedSec?.classList.add('hidden');
+      if (tabAppt) tabAppt.className = activeCls;
+      if (tabSched) tabSched.className = inactiveCls;
+    }
+  };
+
+  const getCurrentRangeSlots = (): string[] => {
+    const startEl = document.getElementById('genStartTime') as HTMLInputElement | null;
+    const endEl = document.getElementById('genEndTime') as HTMLInputElement | null;
+    const durationEl = document.getElementById('genDuration') as HTMLInputElement | null;
+    const bufferEl = document.getElementById('genBuffer') as HTMLInputElement | null;
+
+    return computeRangeSlots(
+      startEl?.value ?? '',
+      endEl?.value ?? '',
+      Number.parseInt(durationEl?.value ?? '0', 10) || 0,
+      Number.parseInt(bufferEl?.value ?? '0', 10) || 0,
+    );
+  };
+
+  const updateGeneratorPreview = () => {
+    const preview = document.getElementById('genPreviewText');
+    if (!preview) return;
+    if (!selectedGenDayIds.length) {
+      preview.textContent = 'Selecciona al menos un día para aplicar este rango.';
+      return;
+    }
+    const slots = getCurrentRangeSlots();
+    if (!slots.length) {
+      preview.textContent = 'Ajusta el rango o la duración para generar cupos válidos.';
+      return;
+    }
+    preview.textContent = `Se generarán ${slots.length} cupos en ${selectedGenDayIds.length} día(s) (ej. ${slots.slice(0, 3).join(', ')}${slots.length > 3 ? '...' : ''}).`;
+  };
+
+  const renderGeneratorDays = () => {
+    const container = document.getElementById('genDaysSelector');
+    if (!container) return;
+    container.innerHTML = state.weeklySchedule
+      .map((day) => {
+        const isSelected = selectedGenDayIds.includes(day.id);
+        return `
+          <button
+            type="button"
+            data-gen-day="${day.id}"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+              isSelected
+                ? 'bg-sage-600 text-cream-50 border-sage-600 shadow-sm'
+                : 'bg-cream-50 text-sage-800 border-sage-200 hover:border-sage-400'
+            }"
+          >
+            ${escapeHtml(day.label)}
+          </button>
+        `;
+      })
+      .join('');
+  };
+
+  const renderWeeklySchedule = () => {
+    const container = document.getElementById('weeklyDaysContainer');
+    if (!container) return;
+
+    container.innerHTML = state.weeklySchedule
+      .map((day, dayIndex) => {
+        const slotsHtml = day.slots.length
+          ? day.slots
+              .map(
+                (slot, slotIndex) => `
+                  <span class="inline-flex items-center gap-1.5 rounded-xl bg-sage-100 border border-sage-200 px-3 py-1.5 text-xs font-semibold text-sage-900">
+                    ${escapeHtml(slot)}
+                    <button
+                      type="button"
+                      data-remove-slot="${dayIndex}:${slotIndex}"
+                      title="Eliminar horario"
+                      class="text-sage-600 hover:text-terracotta-500 transition-colors cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                `,
+              )
+              .join('')
+          : `<span class="text-xs text-muted italic">Sin horarios configurados</span>`;
+
+        return `
+          <div class="rounded-2xl border ${day.isActive ? 'border-sand bg-cream-100/70' : 'border-sand/60 bg-cream-200/40 opacity-75'} p-4 sm:p-5 transition-all">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <button
+                  type="button"
+                  data-toggle-day="${dayIndex}"
+                  aria-label="Activar o desactivar ${escapeHtml(day.label)}"
+                  class="toggle-track relative inline-flex h-6 w-11 items-center rounded-full cursor-pointer ${day.isActive ? 'bg-sage-600' : 'bg-sand'}"
+                >
+                  <span class="toggle-thumb inline-block h-4 w-4 transform rounded-full bg-cream-50 shadow ${day.isActive ? 'translate-x-6' : 'translate-x-1'}"></span>
+                </button>
+                <span class="font-semibold text-ink text-sm sm:text-base">${escapeHtml(day.label)}</span>
+                <span class="text-[11px] font-medium ${day.isActive ? 'text-sage-700' : 'text-muted'}">
+                  ${day.isActive ? 'Activo' : 'Cerrado'}
+                </span>
+              </div>
+
+              ${
+                day.isActive
+                  ? `
+                <div class="flex items-center gap-2">
+                  <input
+                    id="newSlot-${dayIndex}"
+                    type="time"
+                    value="19:00"
+                    class="rounded-xl border border-sand bg-cream-50 px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:border-sage-600"
+                  />
+                  <button
+                    type="button"
+                    data-add-slot="${dayIndex}"
+                    class="rounded-xl bg-sage-600 hover:bg-sage-700 text-cream-50 text-xs font-semibold px-3 py-1.5 transition-colors cursor-pointer"
+                  >
+                    + Agregar
+                  </button>
+                </div>
+              `
+                  : ''
+              }
+            </div>
+
+            ${
+              day.isActive
+                ? `
+              <div class="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-sand/60">
+                ${slotsHtml}
+              </div>
+            `
+                : ''
+            }
+          </div>
+        `;
+      })
+      .join('');
+  };
+
+  const renderBlockedDates = () => {
+    const list = document.getElementById('blockedDatesList');
+    if (!list) return;
+
+    if (!state.blockedDates.length) {
+      list.innerHTML = `<p class="text-xs text-muted italic">No hay fechas bloqueadas.</p>`;
+      return;
+    }
+
+    list.innerHTML = state.blockedDates
+      .map(
+        (item, idx) => `
+          <div class="flex items-center justify-between gap-3 rounded-xl bg-cream-100 border border-sand px-3.5 py-2.5">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-ink font-mono">${escapeHtml(item.date)}</p>
+              <p class="text-[11px] text-muted truncate">${escapeHtml(item.reason || 'Sin motivo especificado')}</p>
+            </div>
+            <button
+              type="button"
+              data-remove-blocked="${idx}"
+              class="text-xs font-medium text-terracotta-500 hover:underline shrink-0 cursor-pointer"
+            >
+              Quitar
+            </button>
+          </div>
+        `,
+      )
+      .join('');
+  };
+
+  const renderAppointments = () => {
+    const tbody = document.getElementById('appointmentsTableBody');
+    const cardsBody = document.getElementById('appointmentsCardsBody');
+    if (!tbody && !cardsBody) return;
+
+    const filtered = state.appointments.filter((a) =>
+      currentFilter === 'all' ? true : a.status === currentFilter,
+    );
+
+    if (!filtered.length) {
+      if (tbody) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-sm text-muted">
+              No hay citas en este estado.
+            </td>
+          </tr>
+        `;
+      }
+      if (cardsBody) {
+        cardsBody.innerHTML = `
+          <div class="rounded-2xl border border-sand/80 bg-cream-100/60 py-8 px-4 text-center text-sm text-muted">
+            No hay citas en este estado.
+          </div>
+        `;
+      }
+      return;
+    }
+
+    const getBadge = (status: AppointmentStatus) =>
+      status === 'confirmed'
+        ? `<span class="inline-flex rounded-full bg-sage-100 text-sage-800 px-3 py-1 text-xs font-semibold">Confirmada</span>`
+        : status === 'cancelled'
+          ? `<span class="inline-flex rounded-full bg-cream-200 text-muted px-3 py-1 text-xs font-medium">Cancelada</span>`
+          : `<span class="inline-flex rounded-full bg-terracotta-50 text-terracotta-500 px-3 py-1 text-xs font-semibold">Por confirmar</span>`;
+
+    const getActionGroup = (
+      id: string,
+      patientName: string,
+      status: AppointmentStatus,
+      fullWidth = false,
+    ) => {
+      const historyUrl = `/pacientes?paciente=${encodeURIComponent(patientName)}`;
+      const btnBase = fullWidth ? 'flex-1 justify-center py-2.5 px-3' : 'justify-center py-1.5 px-3';
+      return `
+        <div
+          role="group"
+          aria-label="Acciones de cita ${escapeHtml(id)}"
+          class="${fullWidth ? 'flex w-full' : 'inline-flex'} items-stretch rounded-full border border-sand bg-cream-50 shadow-sm overflow-hidden divide-x divide-sand/80"
+        >
+          <a
+            href="${historyUrl}"
+            title="Ver historial clínico de ${escapeHtml(patientName)}"
+            class="inline-flex items-center gap-1.5 ${btnBase} text-xs font-medium text-sage-800 hover:bg-sage-50 transition-colors whitespace-nowrap"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" x2="8" y1="13" y2="13"></line>
+              <line x1="16" x2="8" y1="17" y2="17"></line>
+            </svg>
+            <span>Historial</span>
+          </a>
+          ${
+            status === 'pending_payment'
+              ? `
+            <button
+              type="button"
+              data-appt-id="${escapeHtml(id)}"
+              data-appt-status="confirmed"
+              title="Confirmar pago"
+              class="inline-flex items-center gap-1.5 ${btnBase} bg-sage-600 hover:bg-sage-700 text-cream-50 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Confirmar</span>
+            </button>
+          `
+              : ''
+          }
+          ${
+            status !== 'cancelled'
+              ? `
+            <button
+              type="button"
+              data-appt-id="${escapeHtml(id)}"
+              data-appt-status="cancelled"
+              title="Liberar horario"
+              class="inline-flex items-center gap-1.5 ${btnBase} text-xs font-medium text-muted hover:bg-terracotta-50 hover:text-terracotta-500 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"></path>
+                <path d="m6 6 12 12"></path>
+              </svg>
+              <span>Liberar</span>
+            </button>
+          `
+              : ''
+          }
+        </div>
+      `;
+    };
+
+    if (tbody) {
+      tbody.innerHTML = filtered
+        .map(
+          (appt) => `
+          <tr class="hover:bg-cream-100/60 transition-colors">
+            <td class="py-4 font-mono text-xs font-semibold text-sage-800">${escapeHtml(appt.id)}</td>
+            <td class="py-4">
+              <p class="font-semibold text-ink">${escapeHtml(appt.patient)}</p>
+              <p class="text-xs text-muted">${escapeHtml(appt.phone)}</p>
+            </td>
+            <td class="py-4 text-muted">
+              ${escapeHtml(appt.modality)}
+              <span class="block text-xs font-semibold text-ink">S/ ${appt.price}</span>
+            </td>
+            <td class="py-4">
+              <p class="font-medium text-ink">${escapeHtml(appt.date)}</p>
+              <p class="text-xs text-muted">${escapeHtml(appt.time)}</p>
+            </td>
+            <td class="py-4">${getBadge(appt.status)}</td>
+            <td class="py-4 text-right whitespace-nowrap">
+              ${getActionGroup(appt.id, appt.patient, appt.status, false)}
+            </td>
+          </tr>
+        `,
+        )
+        .join('');
+    }
+
+    if (cardsBody) {
+      cardsBody.innerHTML = filtered
+        .map(
+          (appt) => `
+            <article class="rounded-2xl border border-sand bg-cream-100/60 p-4 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-semibold text-sage-800">${escapeHtml(appt.id)}</span>
+                ${getBadge(appt.status)}
+              </div>
+
+              <div>
+                <p class="font-semibold text-ink text-base leading-snug">${escapeHtml(appt.patient)}</p>
+                <p class="text-xs text-muted mt-0.5">${escapeHtml(appt.phone)}</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 pt-3 border-t border-sand/70 text-xs">
+                <div>
+                  <span class="block text-[10px] uppercase tracking-wider text-muted font-medium">Modalidad</span>
+                  <p class="text-ink font-medium mt-0.5">${escapeHtml(appt.modality)}</p>
+                  <p class="font-semibold text-sage-800 mt-0.5">S/ ${appt.price}</p>
+                </div>
+                <div>
+                  <span class="block text-[10px] uppercase tracking-wider text-muted font-medium">Fecha y hora</span>
+                  <p class="text-ink font-medium mt-0.5">${escapeHtml(appt.date)}</p>
+                  <p class="text-muted mt-0.5">${escapeHtml(appt.time)}</p>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-sand/70">
+                ${getActionGroup(appt.id, appt.patient, appt.status, true)}
+              </div>
+            </article>
+          `,
+        )
+        .join('');
+    }
+  };
+
+  document.getElementById('saveAllChangesBtn')?.addEventListener('click', () => {
+    persistState();
+    showToast('Configuración guardada localmente');
+  });
+
+  document
+    .getElementById('navTabAppointments')
+    ?.addEventListener('click', () => switchSection('appointments'));
+  document
+    .getElementById('navTabSchedule')
+    ?.addEventListener('click', () => switchSection('schedule'));
+
+  document.getElementById('genSelectAllBtn')?.addEventListener('click', () => {
+    selectedGenDayIds = state.weeklySchedule.map((d) => d.id);
+    renderGeneratorDays();
+    updateGeneratorPreview();
+  });
+
+  document.getElementById('genSelectNoneBtn')?.addEventListener('click', () => {
+    selectedGenDayIds = [];
+    renderGeneratorDays();
+    updateGeneratorPreview();
+  });
+
+  document.getElementById('genDaysSelector')?.addEventListener('click', (event) => {
+    const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
+      '[data-gen-day]',
+    );
+    const dayId = target?.dataset.genDay;
+    if (!dayId) return;
+    if (selectedGenDayIds.includes(dayId)) {
+      selectedGenDayIds = selectedGenDayIds.filter((id) => id !== dayId);
+    } else {
+      selectedGenDayIds.push(dayId);
+    }
+    renderGeneratorDays();
+    updateGeneratorPreview();
+  });
+
+  document.getElementById('applyGeneratedSlotsBtn')?.addEventListener('click', () => {
+    if (!selectedGenDayIds.length) {
+      showToast('Selecciona al menos un día arriba');
+      return;
+    }
+    const slots = getCurrentRangeSlots();
+    if (!slots.length) {
+      showToast('Revisa la hora de inicio, fin y duración');
+      return;
+    }
+
+    let updatedDays = 0;
+    state.weeklySchedule.forEach((day) => {
+      if (selectedGenDayIds.includes(day.id)) {
+        day.isActive = true;
+        day.slots = [...slots];
+        updatedDays += 1;
+      }
+    });
+
+    persistState();
+    renderWeeklySchedule();
+    renderKPIs();
+    showToast(`${slots.length} horarios aplicados en ${updatedDays} día(s)`);
+  });
+
+  document.getElementById('weeklyDaysContainer')?.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+
+    const toggleBtn = target.closest<HTMLButtonElement>('[data-toggle-day]');
+    if (toggleBtn) {
+      const idx = Number.parseInt(toggleBtn.dataset.toggleDay ?? '-1', 10);
+      if (idx >= 0 && state.weeklySchedule[idx]) {
+        state.weeklySchedule[idx].isActive = !state.weeklySchedule[idx].isActive;
+        persistState();
+        renderWeeklySchedule();
+        renderKPIs();
+      }
+      return;
+    }
+
+    const addBtn = target.closest<HTMLButtonElement>('[data-add-slot]');
+    if (addBtn) {
+      const idx = Number.parseInt(addBtn.dataset.addSlot ?? '-1', 10);
+      const day = state.weeklySchedule[idx];
+      const input = document.getElementById(`newSlot-${idx}`) as HTMLInputElement | null;
+      const value = input?.value ?? '';
+      if (!day || !value) return;
+      if (day.slots.includes(value)) {
+        showToast('Ese horario ya existe en este día');
+        return;
+      }
+      day.slots.push(value);
+      day.slots.sort();
+      persistState();
+      renderWeeklySchedule();
+      showToast(`Horario ${value} agregado a ${day.label}`);
+      return;
+    }
+
+    const removeBtn = target.closest<HTMLButtonElement>('[data-remove-slot]');
+    if (removeBtn) {
+      const [dayStr, slotStr] = (removeBtn.dataset.removeSlot ?? '').split(':');
+      const dayIdx = Number.parseInt(dayStr, 10);
+      const slotIdx = Number.parseInt(slotStr, 10);
+      if (state.weeklySchedule[dayIdx]?.slots[slotIdx] !== undefined) {
+        state.weeklySchedule[dayIdx].slots.splice(slotIdx, 1);
+        persistState();
+        renderWeeklySchedule();
+      }
+    }
+  });
+
+  document.getElementById('blockDateForm')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const dateInput = document.getElementById('blockDateInput') as HTMLInputElement | null;
+    const reasonInput = document.getElementById('blockReasonInput') as HTMLInputElement | null;
+    const dateVal = dateInput?.value ?? '';
+    if (!dateVal) return;
+    if (state.blockedDates.some((b) => b.date === dateVal)) {
+      showToast('Esa fecha ya está bloqueada');
+      return;
+    }
+    state.blockedDates.push({
+      date: dateVal,
+      reason: reasonInput?.value.trim() || 'No disponible',
+    });
+    state.blockedDates.sort((a, b) => a.date.localeCompare(b.date));
+    if (dateInput) {
+      dateInput.value = '';
+      dateInput.dispatchEvent(new Event('datepicker:sync'));
+    }
+    if (reasonInput) reasonInput.value = '';
+    persistState();
+    renderBlockedDates();
+    renderKPIs();
+    showToast(`Fecha ${dateVal} bloqueada`);
+  });
+
+  document.getElementById('blockedDatesList')?.addEventListener('click', (event) => {
+    const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
+      '[data-remove-blocked]',
+    );
+    if (!btn) return;
+    const idx = Number.parseInt(btn.dataset.removeBlocked ?? '-1', 10);
+    if (idx >= 0 && state.blockedDates[idx]) {
+      state.blockedDates.splice(idx, 1);
+      persistState();
+      renderBlockedDates();
+      renderKPIs();
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.filter as FilterMode | undefined;
+      if (!next) return;
+      currentFilter = next;
+      document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => {
+        if (b.dataset.filter === next) {
+          b.className =
+            'rounded-full px-4 py-1.5 text-xs font-semibold bg-sage-600 text-cream-50 transition-all cursor-pointer';
+        } else {
+          b.className =
+            'rounded-full px-4 py-1.5 text-xs font-medium bg-cream-100 border border-sand text-muted hover:text-ink transition-all cursor-pointer';
+        }
+      });
+      renderAppointments();
+    });
+  });
+
+  document.getElementById('sectionAppointments')?.addEventListener('click', (event) => {
+    const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-appt-id]');
+    if (!btn) return;
+    const id = btn.dataset.apptId;
+    const newStatus = btn.dataset.apptStatus as AppointmentStatus | undefined;
+    if (!id || !newStatus) return;
+    const target = state.appointments.find((a) => a.id === id);
+    if (!target) return;
+    target.status = newStatus;
+    persistState();
+    renderAppointments();
+    renderKPIs();
+    showToast(newStatus === 'confirmed' ? `Cita ${id} confirmada` : `Horario de ${id} liberado`);
+  });
+
+  ['genStartTime', 'genEndTime', 'genDuration', 'genBuffer'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', updateGeneratorPreview);
+  });
+
+  renderKPIs();
+  renderWeeklySchedule();
+  renderBlockedDates();
+  renderAppointments();
+  document.getElementById('adminLogoutBtn')?.addEventListener('click', () => {
+    clearSession();
+    window.location.replace('/login');
+  });
+
+  renderGeneratorDays();
+  updateGeneratorPreview();
+  initGlassDatePickers();
+</script>

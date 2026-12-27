@@ -1,0 +1,20 @@
+---
+interface Props {
+  variant?: 'sage' | 'terracotta' | 'cream';
+  class?: string;
+}
+
+const { variant = 'sage', class: className = '' } = Astro.props;
+
+const styles: Record<NonNullable<Props['variant']>, string> = {
+  sage: 'bg-sage-100 text-sage-800 border border-sage-200/70',
+  terracotta: 'bg-terracotta-50 text-terracotta-500 border border-terracotta-100',
+  cream: 'bg-cream-50 text-sage-700 border border-sand shadow-sm',
+};
+---
+
+<span
+  class={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${styles[variant]} ${className}`}
+>
+  <slot />
+</span>

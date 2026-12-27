@@ -1,0 +1,542 @@
+---
+import { Image } from 'astro:assets';
+import qrImage from '../../assets/qr.avif';
+import Icon from '@components/ui/Icon.astro';
+import { cuentasBancarias, diasEjemplo, horariosEjemplo } from '@data/servicios';
+import { siteConfig } from '@data/site';
+---
+
+<div
+  id="bookingModal"
+  class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-ink/45 backdrop-blur-sm"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modalTitle"
+  data-phone-parts={siteConfig.whatsappParts.join(',')}
+>
+  <div class="modal-panel w-full max-w-lg rounded-3xl bg-cream-50 border border-sand shadow-floating overflow-hidden">
+    <div class="px-6 py-5 border-b border-sand flex items-center justify-between bg-cream-100/70">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h3 id="modalTitle" class="font-serif text-2xl font-semibold text-ink">
+            Agendar mi cita
+          </h3>
+          <span
+            id="modalStepBadge"
+            class="rounded-full bg-sage-100 border border-sage-200 text-sage-800 text-[11px] font-semibold px-2.5 py-0.5"
+          >
+            Paso 1 de 2
+          </span>
+        </div>
+        <p id="modalSubtitle" class="text-xs text-muted mt-0.5">
+          Elige tu horario y completa tus datos para pre-reservar
+        </p>
+      </div>
+      <button
+        type="button"
+        id="closeBookingModalBtn"
+        aria-label="Cerrar ventana"
+        class="w-9 h-9 rounded-full hover:bg-sand/60 text-muted hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
+      >
+        <Icon name="close" class="w-5 h-5" strokeWidth={2} />
+      </button>
+    </div>
+
+    <div class="p-6 max-h-[82vh] overflow-y-auto">
+      <div id="modalStep1" class="space-y-6">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-cream-200/80">
+          <button
+            type="button"
+            id="tabTeleconsulta"
+            data-modality="teleconsulta"
+            class="py-2.5 px-3 rounded-xl text-sm font-semibold transition-all bg-cream-50 text-sage-800 shadow-sm cursor-pointer"
+          >
+            Teleconsulta (S/ 80)
+          </button>
+          <button
+            type="button"
+            id="tabDomicilio"
+            data-modality="domicilio"
+            class="py-2.5 px-3 rounded-xl text-sm font-medium transition-all text-muted hover:text-ink cursor-pointer"
+          >
+            A domicilio (S/ 150)
+          </button>
+        </div>
+
+        <div id="flowTeleconsulta" class="space-y-5">
+          <div>
+            <p class="text-xs uppercase tracking-wider font-semibold text-muted mb-2.5">
+              1. Selecciona un día (ejemplo)
+            </p>
+            <div class="grid grid-cols-3 gap-2.5" id="dateOptions">
+              {diasEjemplo.map((dia, index) => (
+                <button
+                  type="button"
+                  data-date={dia.fullLabel}
+                  class={
+                    index === 0
+                      ? 'date-btn py-2.5 rounded-xl border border-sage-600 bg-sage-100 text-sage-900 text-sm font-semibold transition-all cursor-pointer'
+                      : 'date-btn py-2.5 rounded-xl border border-sand bg-cream-50 text-ink text-sm font-medium hover:border-sage-300 transition-all cursor-pointer'
+                  }
+                >
+                  {dia.shortLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs uppercase tracking-wider font-semibold text-muted mb-2.5">
+              2. Horarios disponibles
+            </p>
+            <div class="grid grid-cols-3 gap-2.5" id="timeOptions">
+              {horariosEjemplo.map((horario, index) =>
+                horario.disponible ? (
+                  <button
+                    type="button"
+                    data-time={horario.label}
+                    class={
+                      index === 0
+                        ? 'time-btn py-2.5 rounded-xl border border-sage-600 bg-sage-100 text-sage-900 text-sm font-semibold transition-all cursor-pointer'
+                        : 'time-btn py-2.5 rounded-xl border border-sand bg-cream-50 text-ink text-sm font-medium hover:border-sage-300 transition-all cursor-pointer'
+                    }
+                  >
+                    {horario.label}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    class="py-2.5 rounded-xl border border-sand/60 bg-cream-200/50 text-muted/60 text-sm line-through cursor-not-allowed"
+                  >
+                    {horario.label}
+                  </button>
+                ),
+              )}
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-sage-50 border border-sage-200/80 p-3.5 text-xs text-sage-800 leading-relaxed">
+            <strong>Resumen:</strong> Teleconsulta virtual de 35 min el{' '}
+            <span id="summaryDate" class="font-semibold">
+              {diasEjemplo[0].fullLabel}
+            </span>{' '}
+            a las{' '}
+            <span id="summaryTime" class="font-semibold">
+              {horariosEjemplo[0].label}
+            </span>
+            . En el siguiente paso podrás elegir tu medio de pago.
+          </div>
+        </div>
+
+        <div id="flowDomicilio" class="hidden space-y-4">
+          <div class="rounded-2xl bg-terracotta-50 border border-terracotta-100 p-4 text-sm text-ink leading-relaxed">
+            La atención a domicilio tiene una duración aproximada de{' '}
+            <strong>45 minutos</strong> (tarifa <strong>S/ 150</strong>) y está disponible previa
+            coordinación en{' '}
+            <strong>Lince, Jesús María, San Isidro y Miraflores</strong> (consulte por otros
+            distritos).
+          </div>
+          <div>
+            <label
+              for="patientDistrict"
+              class="block text-xs uppercase tracking-wider font-semibold text-muted mb-1.5"
+            >
+              Distrito
+            </label>
+            <input
+              id="patientDistrict"
+              type="text"
+              placeholder="Ej. Miraflores, San Isidro..."
+              class="w-full rounded-xl border border-sand bg-cream-50 px-4 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all"
+            />
+          </div>
+        </div>
+
+        <div id="patientFormFields" class="space-y-3 pt-1 border-t border-sand/80">
+          <input
+            id="websiteTrap"
+            type="text"
+            tabindex="-1"
+            autocomplete="off"
+            class="hidden"
+            aria-hidden="true"
+          />
+          <p class="text-xs uppercase tracking-wider font-semibold text-muted">
+            Tus datos para pre-reserva
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="patientName" class="block text-[11px] font-medium text-muted mb-1">
+                Nombre completo *
+              </label>
+              <input
+                id="patientName"
+                type="text"
+                placeholder="Ej. María Pérez"
+                class="w-full rounded-xl border border-sand bg-cream-50 px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all"
+              />
+            </div>
+            <div>
+              <label for="patientPhone" class="block text-[11px] font-medium text-muted mb-1">
+                Celular (WhatsApp) *
+              </label>
+              <input
+                id="patientPhone"
+                type="tel"
+                inputmode="numeric"
+                maxlength="9"
+                placeholder="Ej. 999888777"
+                class="w-full rounded-xl border border-sand bg-cream-50 px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all"
+              />
+            </div>
+          </div>
+          <p id="formError" class="hidden text-xs text-terracotta-500 font-medium"></p>
+        </div>
+
+        <button
+          id="generateReservationBtn"
+          type="button"
+          class="w-full inline-flex items-center justify-center gap-2.5 rounded-full bg-sage-600 hover:bg-sage-700 text-cream-50 font-semibold px-6 py-4 shadow-soft transition-all active:scale-[0.98] cursor-pointer"
+        >
+          <span>Continuar al pago</span>
+          <Icon name="arrow-right" class="w-4 h-4" strokeWidth={2} />
+        </button>
+      </div>
+
+      <div id="modalStep2" class="hidden space-y-5">
+        <div class="rounded-2xl bg-sage-50 border border-sage-200 p-4 flex items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-semibold text-sage-700">
+              Pre-reserva generada
+            </span>
+            <p id="step2Summary" class="text-sm font-semibold text-ink mt-0.5">
+              Teleconsulta • S/ 80
+            </p>
+          </div>
+          <span
+            id="reservationCode"
+            class="rounded-full bg-sage-600 text-cream-50 text-xs font-semibold px-3 py-1 shrink-0"
+          >
+            CITA-0000
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-cream-200/80 border border-sand/60">
+          <button
+            type="button"
+            id="modalPayTabQR"
+            class="py-2.5 rounded-xl text-sm font-semibold bg-cream-50 text-sage-800 shadow-sm transition-all cursor-pointer"
+          >
+            Yape / Plin (QR)
+          </button>
+          <button
+            type="button"
+            id="modalPayTabBank"
+            class="py-2.5 rounded-xl text-sm font-medium text-muted hover:text-ink transition-all cursor-pointer"
+          >
+            Transferencia bancaria
+          </button>
+        </div>
+
+        <div
+          id="modalPayQR"
+          class="rounded-3xl bg-cream-100 border border-sage-200 p-6 flex flex-col items-center text-center space-y-4"
+        >
+          <div class="w-52 h-52 sm:w-56 sm:h-56 rounded-3xl bg-white border-2 border-sage-300 shadow-card flex items-center justify-center p-2 overflow-hidden">
+            <Image
+              src={qrImage}
+              alt="Código QR para pago con Yape o Plin"
+              class="w-full h-full object-contain rounded-2xl"
+            />
+          </div>
+          <div class="space-y-1">
+            <p class="text-base font-semibold text-ink">
+              Escanea con tu app de Yape o Plin
+            </p>
+            <p class="text-xs text-muted">Titular: {siteConfig.nombreProfesional}</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-sage-100 border border-sage-200 px-3.5 py-1 text-xs font-medium text-sage-800">
+            Luego adjunta tu comprobante en WhatsApp
+          </span>
+        </div>
+
+        <div id="modalPayBank" class="hidden space-y-3">
+          {cuentasBancarias.map((cuenta) => (
+            <div class="rounded-2xl bg-cream-100 border border-sand p-4 flex items-center justify-between gap-3">
+              <div class="space-y-0.5 min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-sage-800">
+                    {cuenta.banco}
+                  </span>
+                  <span class="text-[10px] rounded-full bg-sage-100 text-sage-700 px-2 py-0.5 font-medium">
+                    {cuenta.tipo}
+                  </span>
+                </div>
+                <p class="text-sm font-semibold text-ink font-mono">{cuenta.numero}</p>
+                {cuenta.cci && (
+                  <p class="text-[11px] text-muted font-mono truncate">CCI: {cuenta.cci}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                data-copy-text={cuenta.numero}
+                class="shrink-0 rounded-xl border border-sand bg-cream-50 hover:bg-sage-50 px-3.5 py-2 text-xs font-semibold text-sage-800 transition-colors cursor-pointer"
+              >
+                Copiar
+              </button>
+            </div>
+          ))}
+          <p class="text-[11px] text-center text-muted pt-1">
+            Titular: {siteConfig.nombreProfesional}
+          </p>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <a
+            id="whatsappActionBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full inline-flex items-center justify-center gap-2.5 rounded-full bg-sage-700 hover:bg-sage-800 text-cream-50 font-semibold px-6 py-4 shadow-soft transition-all active:scale-[0.98]"
+          >
+            <span>Enviar comprobante por WhatsApp</span>
+            <Icon name="arrow-right" class="w-4 h-4" strokeWidth={2} />
+          </a>
+          <button
+            type="button"
+            id="backToStep1Btn"
+            class="w-full py-2 text-xs font-medium text-muted hover:text-ink transition-colors cursor-pointer"
+          >
+            ← Volver a editar horario o datos
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import {
+    buildReservationSummary,
+    buildWhatsAppMessage,
+    buildWhatsAppUrl,
+    generateReservationCode,
+    isValidPeruvianPhone,
+  } from '@lib/booking';
+  import type { ModalidadId } from '@app-types/site';
+
+  const modal = document.getElementById('bookingModal');
+  if (modal) {
+    const phoneParts = (modal.dataset.phoneParts ?? '').split(',').filter(Boolean);
+    const modalStep1 = document.getElementById('modalStep1');
+    const modalStep2 = document.getElementById('modalStep2');
+    const modalStepBadge = document.getElementById('modalStepBadge');
+    const modalSubtitle = document.getElementById('modalSubtitle');
+    const whatsappBtn = document.getElementById('whatsappActionBtn') as HTMLAnchorElement | null;
+    const formError = document.getElementById('formError');
+    const reservationCodeEl = document.getElementById('reservationCode');
+    const step2SummaryEl = document.getElementById('step2Summary');
+    const summaryDateEl = document.getElementById('summaryDate');
+    const summaryTimeEl = document.getElementById('summaryTime');
+    const patientNameEl = document.getElementById('patientName') as HTMLInputElement | null;
+    const patientPhoneEl = document.getElementById('patientPhone') as HTMLInputElement | null;
+    const patientDistrictEl = document.getElementById('patientDistrict') as HTMLInputElement | null;
+    const websiteTrapEl = document.getElementById('websiteTrap') as HTMLInputElement | null;
+    const tabTele = document.getElementById('tabTeleconsulta');
+    const tabDom = document.getElementById('tabDomicilio');
+    const flowTele = document.getElementById('flowTeleconsulta');
+    const flowDom = document.getElementById('flowDomicilio');
+    const modalPayTabQR = document.getElementById('modalPayTabQR');
+    const modalPayTabBank = document.getElementById('modalPayTabBank');
+    const modalPayQR = document.getElementById('modalPayQR');
+    const modalPayBank = document.getElementById('modalPayBank');
+
+    const state: { modality: ModalidadId; date: string; time: string; code: string } = {
+      modality: 'teleconsulta',
+      date: summaryDateEl?.textContent?.trim() || 'Lun 28 Dic',
+      time: summaryTimeEl?.textContent?.trim() || '09:00 a. m.',
+      code: '',
+    };
+
+    const showError = (msg: string) => {
+      if (!formError) return;
+      formError.textContent = msg;
+      formError.classList.remove('hidden');
+    };
+
+    const goBackToStep1 = () => {
+      modalStep2?.classList.add('hidden');
+      modalStep1?.classList.remove('hidden');
+      if (modalStepBadge) modalStepBadge.textContent = 'Paso 1 de 2';
+      if (modalSubtitle) {
+        modalSubtitle.textContent = 'Elige tu horario y completa tus datos para pre-reservar';
+      }
+      formError?.classList.add('hidden');
+    };
+
+    const switchModality = (modality: ModalidadId) => {
+      state.modality = modality;
+      if (modality === 'teleconsulta') {
+        if (tabTele) {
+          tabTele.className =
+            'py-2.5 px-3 rounded-xl text-sm font-semibold transition-all bg-cream-50 text-sage-800 shadow-sm cursor-pointer';
+        }
+        if (tabDom) {
+          tabDom.className =
+            'py-2.5 px-3 rounded-xl text-sm font-medium transition-all text-muted hover:text-ink cursor-pointer';
+        }
+        flowTele?.classList.remove('hidden');
+        flowDom?.classList.add('hidden');
+      } else {
+        if (tabDom) {
+          tabDom.className =
+            'py-2.5 px-3 rounded-xl text-sm font-semibold transition-all bg-cream-50 text-ink shadow-sm cursor-pointer';
+        }
+        if (tabTele) {
+          tabTele.className =
+            'py-2.5 px-3 rounded-xl text-sm font-medium transition-all text-muted hover:text-ink cursor-pointer';
+        }
+        flowDom?.classList.remove('hidden');
+        flowTele?.classList.add('hidden');
+      }
+      goBackToStep1();
+      if (summaryDateEl) summaryDateEl.textContent = state.date;
+      if (summaryTimeEl) summaryTimeEl.textContent = state.time;
+    };
+
+    const openModal = (modality: ModalidadId = 'teleconsulta') => {
+      goBackToStep1();
+      switchModality(modality);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+    };
+
+    const closeModal = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.classList.remove('overflow-hidden');
+    };
+
+    const generateReservation = () => {
+      if ((websiteTrapEl?.value.trim() ?? '') !== '') return;
+
+      const name = patientNameEl?.value.trim() ?? '';
+      const phone = patientPhoneEl?.value.trim() ?? '';
+      const district = patientDistrictEl?.value.trim() ?? '';
+
+      if (name.length < 3) {
+        showError('Por favor ingresa tu nombre completo.');
+        return;
+      }
+      if (!isValidPeruvianPhone(phone)) {
+        showError('Ingresa un número de celular válido de 9 dígitos.');
+        return;
+      }
+      if (state.modality === 'domicilio' && district.length < 3) {
+        showError('Por favor indica tu distrito para consultar cobertura.');
+        return;
+      }
+
+      formError?.classList.add('hidden');
+      state.code = generateReservationCode();
+      if (reservationCodeEl) reservationCodeEl.textContent = state.code;
+
+      const payload = {
+        modality: state.modality,
+        name,
+        code: state.code,
+        date: state.date,
+        time: state.time,
+        district,
+      };
+      if (step2SummaryEl) step2SummaryEl.textContent = buildReservationSummary(payload);
+      if (whatsappBtn) {
+        whatsappBtn.href = buildWhatsAppUrl(phoneParts, buildWhatsAppMessage(payload));
+      }
+
+      modalStep1?.classList.add('hidden');
+      modalStep2?.classList.remove('hidden');
+      if (modalStepBadge) modalStepBadge.textContent = 'Paso 2 de 2';
+      if (modalSubtitle) {
+        modalSubtitle.textContent = 'Realiza tu pago y envía el comprobante por WhatsApp';
+      }
+    };
+
+    document.querySelectorAll<HTMLElement>('[data-open-booking]').forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const mod = trigger.dataset.openBooking === 'domicilio' ? 'domicilio' : 'teleconsulta';
+        openModal(mod);
+      });
+    });
+
+    document.getElementById('closeBookingModalBtn')?.addEventListener('click', closeModal);
+    document.getElementById('backToStep1Btn')?.addEventListener('click', goBackToStep1);
+    document
+      .getElementById('generateReservationBtn')
+      ?.addEventListener('click', generateReservation);
+
+    tabTele?.addEventListener('click', () => switchModality('teleconsulta'));
+    tabDom?.addEventListener('click', () => switchModality('domicilio'));
+
+    const dateBtns = document.querySelectorAll<HTMLButtonElement>('.date-btn');
+    dateBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.date = btn.dataset.date ?? state.date;
+        dateBtns.forEach((b) => {
+          b.className =
+            'date-btn py-2.5 rounded-xl border border-sand bg-cream-50 text-ink text-sm font-medium hover:border-sage-300 transition-all cursor-pointer';
+        });
+        btn.className =
+          'date-btn py-2.5 rounded-xl border border-sage-600 bg-sage-100 text-sage-900 text-sm font-semibold transition-all cursor-pointer';
+        goBackToStep1();
+        if (summaryDateEl) summaryDateEl.textContent = state.date;
+      });
+    });
+
+    const timeBtns = document.querySelectorAll<HTMLButtonElement>('.time-btn');
+    timeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.time = btn.dataset.time ?? state.time;
+        timeBtns.forEach((b) => {
+          b.className =
+            'time-btn py-2.5 rounded-xl border border-sand bg-cream-50 text-ink text-sm font-medium hover:border-sage-300 transition-all cursor-pointer';
+        });
+        btn.className =
+          'time-btn py-2.5 rounded-xl border border-sage-600 bg-sage-100 text-sage-900 text-sm font-semibold transition-all cursor-pointer';
+        goBackToStep1();
+        if (summaryTimeEl) summaryTimeEl.textContent = state.time;
+      });
+    });
+
+    const setModalPayment = (tab: 'qr' | 'bank') => {
+      if (tab === 'qr') {
+        if (modalPayTabQR) {
+          modalPayTabQR.className =
+            'py-2.5 rounded-xl text-sm font-semibold bg-cream-50 text-sage-800 shadow-sm transition-all cursor-pointer';
+        }
+        if (modalPayTabBank) {
+          modalPayTabBank.className =
+            'py-2.5 rounded-xl text-sm font-medium text-muted hover:text-ink transition-all cursor-pointer';
+        }
+        modalPayQR?.classList.remove('hidden');
+        modalPayBank?.classList.add('hidden');
+      } else {
+        if (modalPayTabBank) {
+          modalPayTabBank.className =
+            'py-2.5 rounded-xl text-sm font-semibold bg-cream-50 text-sage-800 shadow-sm transition-all cursor-pointer';
+        }
+        if (modalPayTabQR) {
+          modalPayTabQR.className =
+            'py-2.5 rounded-xl text-sm font-medium text-muted hover:text-ink transition-all cursor-pointer';
+        }
+        modalPayBank?.classList.remove('hidden');
+        modalPayQR?.classList.add('hidden');
+      }
+    };
+
+    modalPayTabQR?.addEventListener('click', () => setModalPayment('qr'));
+    modalPayTabBank?.addEventListener('click', () => setModalPayment('bank'));
+  }
+</script>

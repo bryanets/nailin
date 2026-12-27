@@ -1,0 +1,189 @@
+---
+import { Image } from 'astro:assets';
+import qrImage from '../../assets/qr.avif';
+import Icon from '@components/ui/Icon.astro';
+import Button from '@components/ui/Button.astro';
+import { cuentasBancarias } from '@data/servicios';
+import { siteConfig } from '@data/site';
+---
+
+<section id="pagos" class="py-20 sm:py-24 bg-cream-100">
+  <div class="max-w-6xl mx-auto px-5 sm:px-8">
+    <div class="max-w-2xl mb-12 reveal">
+      <span class="text-xs uppercase tracking-[0.2em] font-semibold text-sage-600">
+        Logística y políticas
+      </span>
+      <h2 class="font-serif text-3xl sm:text-5xl font-semibold text-ink mt-2 leading-tight">
+        Reservas y medios de pago
+      </h2>
+      <p class="text-muted mt-4 text-base leading-relaxed">
+        Un proceso simple, claro y cercano para confirmar tu horario sin complicaciones.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="reveal md:col-span-2 rounded-3xl bg-cream-50 border border-sand p-7 shadow-card flex flex-col justify-between">
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0">
+                <Icon name="card" class="w-6 h-6" strokeWidth={1.7} />
+              </div>
+              <div>
+                <h3 class="font-serif text-2xl font-semibold text-ink">
+                  Elige tu medio de pago
+                </h3>
+                <p class="text-xs text-muted">
+                  Titular: {siteConfig.nombreProfesional}
+                </p>
+              </div>
+            </div>
+
+            <div class="inline-flex p-1 rounded-2xl bg-cream-200/80 border border-sand/60 self-start sm:self-auto shrink-0">
+              <button
+                type="button"
+                id="payTabQR"
+                data-pay-tab="qr"
+                class="px-4 py-2 rounded-xl text-xs font-semibold transition-all bg-cream-50 text-sage-800 shadow-sm cursor-pointer whitespace-nowrap"
+              >
+                Yape / Plin (QR)
+              </button>
+              <button
+                type="button"
+                id="payTabBanks"
+                data-pay-tab="banks"
+                class="px-4 py-2 rounded-xl text-xs font-medium transition-all text-muted hover:text-ink cursor-pointer whitespace-nowrap"
+              >
+                Transferencia bancaria
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="payPanelQR"
+            class="rounded-2xl bg-cream-100 border border-sage-200/80 p-5 flex flex-col sm:flex-row items-center gap-5"
+          >
+            <div class="w-32 h-32 rounded-2xl bg-white border-2 border-sage-300 flex items-center justify-center shrink-0 p-1.5 shadow-sm overflow-hidden">
+              <Image
+                src={qrImage}
+                alt="Código QR para pago con Yape o Plin"
+                class="w-full h-full object-contain rounded-xl"
+              />
+            </div>
+            <div class="space-y-2 text-center sm:text-left">
+              <div class="inline-flex items-center gap-2 rounded-full bg-sage-100 border border-sage-200 px-3 py-1 text-[11px] font-semibold text-sage-800">
+                <span>Pago inmediato sin comisión</span>
+              </div>
+              <p class="text-sm font-semibold text-ink">
+                Escanea el código QR desde tu app de Yape o Plin
+              </p>
+              <p class="text-xs text-muted leading-relaxed">
+                Una vez realizado el pago, guarda tu comprobante para adjuntarlo por WhatsApp al
+                finalizar tu pre-reserva.
+              </p>
+            </div>
+          </div>
+
+          <div id="payPanelBanks" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {cuentasBancarias.map((cuenta) => (
+              <div class="rounded-2xl bg-cream-100 border border-sand p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-sage-800">
+                    {cuenta.banco}
+                  </span>
+                  <span class="text-[10px] rounded-full bg-sage-100 text-sage-700 px-2 py-0.5 font-medium">
+                    {cuenta.tipo}
+                  </span>
+                </div>
+                <div>
+                  <p class="text-[10px] uppercase tracking-wider text-muted">N.° de cuenta</p>
+                  <p class="text-xs font-semibold text-ink font-mono break-all">{cuenta.numero}</p>
+                </div>
+                {cuenta.cci && (
+                  <div>
+                    <p class="text-[10px] uppercase tracking-wider text-muted">CCI</p>
+                    <p class="text-[11px] text-muted font-mono break-all">{cuenta.cci}</p>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  data-copy-text={cuenta.numero}
+                  class="w-full mt-1 rounded-xl border border-sand bg-cream-50 hover:bg-sage-50 py-1.5 text-[11px] font-semibold text-sage-800 transition-colors cursor-pointer"
+                >
+                  Copiar cuenta
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal delay-100 rounded-3xl bg-cream-50 border border-sand p-7 shadow-card flex flex-col justify-between space-y-6">
+        <div>
+          <div class="w-12 h-12 rounded-2xl bg-terracotta-50 text-terracotta-500 flex items-center justify-center mb-4">
+            <Icon name="check-circle" class="w-6 h-6" strokeWidth={1.7} />
+          </div>
+          <h3 class="font-serif text-2xl font-semibold text-ink mb-2">
+            Confirmación y cambios
+          </h3>
+          <p class="text-sm text-muted leading-relaxed">
+            El cupo se confirma previo envío del comprobante por WhatsApp (se habilita al generar
+            tu pre-reserva).
+          </p>
+          <p class="text-sm text-muted leading-relaxed mt-3">
+            Puedes reprogramar tu cita con al menos{' '}
+            <strong class="text-ink">12 horas de anticipación</strong>.
+          </p>
+        </div>
+        <Button variant="primary" size="sm" openBooking="teleconsulta" class="w-full py-3">
+          <span>Agendar mi cita</span>
+          <Icon name="arrow-right" class="w-4 h-4" strokeWidth={2} />
+        </Button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const tabQR = document.getElementById('payTabQR');
+  const tabBanks = document.getElementById('payTabBanks');
+  const panelQR = document.getElementById('payPanelQR');
+  const panelBanks = document.getElementById('payPanelBanks');
+
+  const activeTabClass =
+    'px-4 py-2 rounded-xl text-xs font-semibold transition-all bg-cream-50 text-sage-800 shadow-sm cursor-pointer whitespace-nowrap';
+  const inactiveTabClass =
+    'px-4 py-2 rounded-xl text-xs font-medium transition-all text-muted hover:text-ink cursor-pointer whitespace-nowrap';
+
+  function setPaymentTab(tab: 'qr' | 'banks') {
+    if (!tabQR || !tabBanks || !panelQR || !panelBanks) return;
+    if (tab === 'qr') {
+      tabQR.className = activeTabClass;
+      tabBanks.className = inactiveTabClass;
+      panelQR.classList.remove('hidden');
+      panelBanks.classList.add('hidden');
+    } else {
+      tabBanks.className = activeTabClass;
+      tabQR.className = inactiveTabClass;
+      panelBanks.classList.remove('hidden');
+      panelQR.classList.add('hidden');
+    }
+  }
+
+  tabQR?.addEventListener('click', () => setPaymentTab('qr'));
+  tabBanks?.addEventListener('click', () => setPaymentTab('banks'));
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const value = btn.dataset.copyText ?? '';
+      if (navigator.clipboard?.writeText && value) {
+        navigator.clipboard.writeText(value).catch(() => {});
+      }
+      const original = btn.textContent ?? 'Copiar';
+      btn.textContent = '¡Copiado!';
+      window.setTimeout(() => {
+        btn.textContent = original;
+      }, 1500);
+    });
+  });
+</script>

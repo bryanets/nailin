@@ -1,0 +1,41 @@
+---
+import Icon from '@components/ui/Icon.astro';
+import { siteConfig } from '@data/site';
+---
+
+<footer class="bg-cream-50 border-t border-sand py-12">
+  <div class="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+    <div>
+      <p class="font-serif text-xl font-semibold text-ink">{siteConfig.brandTitle}</p>
+      <p class="text-xs uppercase tracking-[0.16em] text-muted mt-1">
+        {siteConfig.especialidad} • {siteConfig.cmp}
+      </p>
+    </div>
+
+    <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-7 text-sm text-muted">
+      <a
+        href={`mailto:${siteConfig.email}`}
+        class="hover:text-sage-700 transition-colors flex items-center gap-2"
+      >
+        <Icon name="mail" class="w-4 h-4 text-sage-600" />
+        {siteConfig.email}
+      </a>
+      <a
+        href={siteConfig.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hover:text-sage-700 transition-colors flex items-center gap-2"
+      >
+        <Icon name="linkedin" class="w-4 h-4 text-sage-600" />
+        LinkedIn
+      </a>
+      <button
+        type="button"
+        data-open-booking="teleconsulta"
+        class="hover:text-sage-700 transition-colors flex items-center gap-2 font-medium text-ink cursor-pointer"
+      >
+        Agendar consulta
+      </button>
+    </div>
+  </div>
+</footer>

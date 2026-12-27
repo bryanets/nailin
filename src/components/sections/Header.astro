@@ -1,0 +1,81 @@
+---
+import { Image } from 'astro:assets';
+import logoImg from '../../assets/logo.webp';
+import Icon from '@components/ui/Icon.astro';
+import Button from '@components/ui/Button.astro';
+import { siteConfig } from '@data/site';
+---
+
+<header
+  id="navbar"
+  class="fixed top-0 inset-x-0 z-40 transition-all duration-300 border-b border-transparent"
+>
+  <div class="max-w-6xl mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
+    <a href="#inicio" class="flex items-center gap-3 group focus:outline-none">
+      <div
+        class="w-10 h-10 rounded-full bg-cream-50 border border-sand/80 p-1 flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105 shrink-0"
+      >
+        <Image
+          src={logoImg}
+          alt={siteConfig.brandTitle}
+          class="w-full h-full object-contain"
+          loading="eager"
+        />
+      </div>
+      <div class="flex flex-col leading-tight">
+        <span class="font-serif text-lg font-semibold text-ink tracking-wide">
+          {siteConfig.brandTitle}
+        </span>
+        <span class="text-[11px] uppercase tracking-[0.16em] text-muted">
+          {siteConfig.cmp}
+        </span>
+      </div>
+    </a>
+
+    <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-muted">
+      {siteConfig.navLinks.map((link) => (
+        <a href={link.href} class="hover:text-sage-700 transition-colors">
+          {link.label}
+        </a>
+      ))}
+    </nav>
+
+    <div class="flex items-center gap-2.5 sm:gap-3">
+      <a
+        href="/login"
+        class="inline-flex items-center justify-center rounded-full bg-cream-50 hover:bg-sage-50 border border-sand text-ink text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 sm:py-2.5 transition-all duration-200 whitespace-nowrap"
+      >
+        Login
+      </a>
+      <Button variant="primary" size="sm" openBooking="teleconsulta" class="whitespace-nowrap">
+        <span>Agendar mi cita</span>
+        <Icon name="arrow-right" class="w-4 h-4" strokeWidth={2} />
+      </Button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const navbar = document.getElementById('navbar');
+  if (navbar) {
+    const updateNavbar = () => {
+      if (window.scrollY > 24) {
+        navbar.classList.add(
+          'bg-cream-50/90',
+          'backdrop-blur-md',
+          'border-sand/80',
+          'shadow-sm',
+        );
+      } else {
+        navbar.classList.remove(
+          'bg-cream-50/90',
+          'backdrop-blur-md',
+          'border-sand/80',
+          'shadow-sm',
+        );
+      }
+    };
+    window.addEventListener('scroll', updateNavbar, { passive: true });
+    updateNavbar();
+  }
+</script>

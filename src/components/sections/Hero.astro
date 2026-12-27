@@ -1,0 +1,131 @@
+---
+import { Image } from 'astro:assets';
+import fotoNai from '../../assets/foto-nai.avif';
+import Icon from '@components/ui/Icon.astro';
+import Button from '@components/ui/Button.astro';
+import { siteConfig } from '@data/site';
+---
+
+<section class="relative pt-28 pb-20 sm:pt-36 sm:pb-28 overflow-hidden">
+  <div
+    class="pointer-events-none absolute -top-24 -right-24 w-[460px] h-[460px] rounded-full bg-sage-100/80 blur-3xl"
+  ></div>
+  <div
+    class="pointer-events-none absolute top-40 -left-32 w-[380px] h-[380px] rounded-full bg-terracotta-50/90 blur-3xl"
+  ></div>
+
+  <div class="max-w-6xl mx-auto px-5 sm:px-8 relative">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+      <div class="lg:col-span-7 space-y-7 reveal is-visible">
+        <div
+          class="inline-flex items-center gap-2.5 rounded-full bg-cream-50 border border-sand px-4 py-1.5 text-xs font-medium text-sage-700 shadow-sm"
+        >
+          <span class="relative flex h-2 w-2">
+            <span class="dot-pulse absolute inline-flex h-full w-full rounded-full bg-sage-500"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-sage-600"></span>
+          </span>
+          {siteConfig.especialidad} • {siteConfig.subtitulo}
+        </div>
+
+        <div class="space-y-3">
+          <h1
+            class="font-serif text-5xl sm:text-6xl lg:text-[64px] font-semibold leading-[1.06] text-ink tracking-tight"
+          >
+            {siteConfig.nombreProfesional}
+          </h1>
+          <p class="font-serif italic text-2xl sm:text-3xl text-sage-600">
+            {siteConfig.brandTitle}
+          </p>
+        </div>
+
+        <p class="text-base sm:text-lg text-muted leading-relaxed max-w-xl">
+          Médica con más de 9 años de experiencia dedicada al cuidado integral de la salud de las
+          personas y sus familias en cada etapa de la vida. Mi enfoque combina la medicina basada
+          en evidencia con una atención cercana, preventiva y personalizada, acompañándote tanto en
+          el control de enfermedades crónicas como en la promoción de hábitos saludables.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
+          <Button
+            variant="primary"
+            size="lg"
+            openBooking="teleconsulta"
+            class="shadow-floating hover:-translate-y-0.5 active:translate-y-0"
+          >
+            <Icon name="calendar" class="w-5 h-5" />
+            <span>Agendar mi cita</span>
+          </Button>
+
+          <Button variant="secondary" size="lg" href="#servicios">
+            <span>Ver modalidades y tarifas</span>
+          </Button>
+        </div>
+
+        <div
+          class="pt-4 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-sand/80 text-sm text-muted"
+        >
+          <div class="flex items-center gap-2">
+            <Icon name="shield-check" class="w-4 h-4 text-sage-600" strokeWidth={2} />
+            <span>
+              Colegiatura <strong class="text-ink font-semibold">{siteConfig.cmp}</strong>
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <Icon name="clock" class="w-4 h-4 text-sage-600" strokeWidth={2} />
+            <span>
+              <strong class="text-ink font-semibold">{siteConfig.experiencia}</strong> de experiencia clínica
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 relative reveal delay-200 is-visible">
+        <div class="relative mx-auto max-w-sm lg:max-w-none">
+          <div
+            class="absolute -inset-3 sm:-inset-4 rounded-[2.5rem] bg-sage-100/80 border border-sage-200/70 rotate-2"
+          ></div>
+
+          <div
+            class="relative rounded-[2.2rem] overflow-hidden bg-cream-50 border border-sand shadow-floating aspect-[4/5] flex items-center justify-center"
+          >
+            <Image
+              src={fotoNai}
+              alt={`${siteConfig.nombreProfesional} - ${siteConfig.especialidad}`}
+              class="w-full h-full object-cover object-top transition-transform duration-700 hover:scale-[1.03]"
+              loading="eager"
+              fetchpriority="high"
+            />
+            <div
+              class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-sage-900/25 via-transparent to-transparent"
+            ></div>
+          </div>
+
+          <div
+            class="animate-float absolute -bottom-6 -left-4 sm:-left-8 bg-cream-50/95 backdrop-blur-md border border-sand rounded-2xl p-4 shadow-floating max-w-[230px]"
+          >
+            <div class="flex items-start gap-3">
+              <div
+                class="w-10 h-10 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0"
+              >
+                <Icon name="phone" class="w-5 h-5" />
+              </div>
+              <div>
+                <p class="text-xs font-semibold text-ink">Seguimiento incluido</p>
+                <p class="text-[11px] text-muted leading-snug mt-0.5">
+                  Resolución de dudas por WhatsApp hasta 48 h después.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="hidden sm:flex items-center gap-2 absolute top-6 -right-5 bg-cream-50/95 backdrop-blur-md border border-sand rounded-full px-4 py-2 shadow-card"
+          >
+            <span class="w-2.5 h-2.5 rounded-full bg-terracotta-400"></span>
+            <span class="text-xs font-medium text-ink">Virtual y a domicilio</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

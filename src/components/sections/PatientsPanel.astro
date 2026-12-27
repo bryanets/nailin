@@ -1,0 +1,992 @@
+---
+import Icon from '@components/ui/Icon.astro';
+---
+
+<div class="min-h-screen flex flex-col">
+  <header class="sticky top-0 z-30 bg-cream-50/90 backdrop-blur-md border-b border-sand">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-sage-100 border border-sage-200 flex items-center justify-center text-sage-700 shrink-0">
+          <Icon name="users" class="w-5 h-5" strokeWidth={1.7} />
+        </div>
+        <div class="leading-tight min-w-0">
+          <h1 class="font-serif text-xl sm:text-2xl font-semibold text-ink truncate">
+            Pacientes e Historial
+          </h1>
+          <p class="text-[11px] uppercase tracking-[0.14em] text-muted truncate">
+            Expediente clínico • Modo prototipo
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <a
+          href="/admin"
+          class="inline-flex items-center rounded-full border border-sand bg-cream-50 hover:bg-sage-50 text-ink text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 sm:py-2.5 transition-colors whitespace-nowrap"
+        >
+          Agenda
+        </a>
+        <a
+          href="/"
+          class="hidden sm:inline-flex items-center rounded-full border border-sand bg-cream-50 hover:bg-sage-50 text-ink text-xs sm:text-sm font-medium px-4 py-2.5 transition-colors whitespace-nowrap"
+        >
+          ← Ver sitio
+        </a>
+        <button
+          id="patientsLogoutBtn"
+          type="button"
+          class="inline-flex items-center rounded-full border border-sand bg-cream-50 hover:bg-terracotta-50 text-muted hover:text-terracotta-500 text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 sm:py-2.5 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Salir
+        </button>
+        <button
+          id="openNewPatientBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-full bg-sage-600 hover:bg-sage-700 text-cream-50 text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2 sm:py-2.5 shadow-soft transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+        >
+          <span>+ Nuevo paciente</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
+      <!-- ==================== COLUMNA IZQUIERDA: LISTA DE PACIENTES ==================== -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-28 rounded-3xl bg-cream-50 border border-sand p-5 sm:p-6 shadow-card space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif text-2xl font-semibold text-ink">Pacientes</h2>
+            <p id="patientsCount" class="text-xs text-muted mt-0.5">0 registrados</p>
+          </div>
+          <span class="inline-flex items-center rounded-full bg-sage-100 text-sage-800 text-[11px] font-semibold px-2.5 py-1 whitespace-nowrap">
+            Vista rápida
+          </span>
+        </div>
+
+        <div class="relative">
+          <svg
+            class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="patientSearchInput"
+            type="search"
+            placeholder="Buscar por nombre, DNI o celular..."
+            class="w-full rounded-xl border border-sand bg-cream-100/80 pl-10 pr-4 py-2.5 text-sm text-ink placeholder:text-muted/65 focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all"
+          />
+        </div>
+
+        <div id="patientsList" class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-0.5"></div>
+      </aside>
+
+      <!-- ==================== COLUMNA DERECHA: EXPEDIENTE DEL PACIENTE ==================== -->
+      <section id="patientDetailSection" class="lg:col-span-8 space-y-5 scroll-mt-24">
+        <!-- Botón móvil para regresar a la lista -->
+        <button
+          type="button"
+          id="backToListBtn"
+          class="lg:hidden inline-flex items-center gap-1.5 text-xs font-medium text-sage-700 hover:text-sage-900 cursor-pointer"
+        >
+          ↑ Volver a la lista de pacientes
+        </button>
+
+        <!-- Tarjeta de resumen del paciente -->
+        <div
+          id="patientHeaderCard"
+          class="rounded-3xl bg-cream-50 border border-sand p-6 sm:p-7 shadow-card"
+        ></div>
+
+        <!-- Selector de vista: Historial vs Escribir nueva nota -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex p-1.5 rounded-2xl bg-cream-200/80 border border-sand/80">
+            <button
+              type="button"
+              id="detailTabHistory"
+              class="px-4 sm:px-5 py-2 rounded-xl text-sm font-semibold transition-all bg-cream-50 text-sage-800 shadow-sm cursor-pointer whitespace-nowrap"
+            >
+              Historial clínico
+            </button>
+            <button
+              type="button"
+              id="detailTabWrite"
+              class="px-4 sm:px-5 py-2 rounded-xl text-sm font-medium transition-all text-muted hover:text-ink cursor-pointer whitespace-nowrap"
+            >
+              + Nueva nota de consulta
+            </button>
+          </div>
+          <span class="text-xs text-muted">
+            Guardado automático local (listo para Firebase)
+          </span>
+        </div>
+
+        <!-- Panel 1: Línea de tiempo del historial -->
+        <div
+          id="panelHistory"
+          class="rounded-3xl bg-cream-50 border border-sand p-6 sm:p-7 shadow-card space-y-5"
+        >
+          <div class="flex items-center justify-between gap-2 pb-4 border-b border-sand/80">
+            <div>
+              <h3 class="font-serif text-2xl font-semibold text-ink">Evolución y consultas</h3>
+              <p class="text-xs text-muted mt-0.5">
+                Ordenado desde la atención más reciente para una lectura rápida.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="quickWriteBtn"
+              class="rounded-full bg-sage-100 hover:bg-sage-200 text-sage-800 text-xs font-semibold px-3.5 py-2 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Escribir nota
+            </button>
+          </div>
+
+          <div id="historyTimeline" class="space-y-5"></div>
+        </div>
+
+        <!-- Panel 2: Formulario limpio para escribir nota durante o después de consulta -->
+        <div
+          id="panelWriteNote"
+          class="hidden rounded-3xl bg-cream-50 border border-sand p-6 sm:p-7 shadow-card space-y-6"
+        >
+          <div class="pb-4 border-b border-sand/80">
+            <h3 class="font-serif text-2xl font-semibold text-ink">
+              Registrar nota de consulta
+            </h3>
+            <p id="writeNotePatientSubtitle" class="text-xs sm:text-sm text-muted mt-0.5">
+              Anota de forma breve lo relevante durante o después de la atención.
+            </p>
+          </div>
+
+          <form id="newNoteForm" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label
+                  for="noteDate"
+                  class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1.5"
+                >
+                  Fecha de consulta
+                </label>
+                <input
+                  id="noteDate"
+                  type="date"
+                  required
+                  data-datepicker
+                  data-dp-placeholder="Selecciona la fecha"
+                  class="w-full rounded-xl border border-sand bg-cream-100/70 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all"
+                />
+              </div>
+
+              <div>
+                <label
+                  for="noteModality"
+                  class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1.5"
+                >
+                  Modalidad
+                </label>
+                <select
+                  id="noteModality"
+                  class="w-full rounded-xl border border-sand bg-cream-100/70 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all"
+                >
+                  <option value="Teleconsulta">Teleconsulta</option>
+                  <option value="A domicilio">A domicilio</option>
+                  <option value="Seguimiento">Seguimiento</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  for="noteNextControl"
+                  class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1.5"
+                >
+                  Próximo control (opcional)
+                </label>
+                <input
+                  id="noteNextControl"
+                  type="date"
+                  data-datepicker
+                  data-dp-placeholder="Sin fecha definida"
+                  class="w-full rounded-xl border border-sand bg-cream-100/70 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                for="noteReason"
+                class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1.5"
+              >
+                Motivo principal *
+              </label>
+              <input
+                id="noteReason"
+                type="text"
+                required
+                placeholder="Ej. Control de hipertensión, lectura de análisis, cuadro respiratorio..."
+                class="w-full rounded-xl border border-sand bg-cream-100/70 px-4 py-3 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all"
+              />
+            </div>
+
+            <div>
+              <label
+                for="noteBody"
+                class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1.5"
+              >
+                Notas clínicas / Evolución *
+              </label>
+              <textarea
+                id="noteBody"
+                rows="4"
+                required
+                placeholder="Síntomas actuales, hallazgos relevantes, evolución desde la última consulta, signos vitales si aplica..."
+                class="w-full rounded-2xl border border-sand bg-cream-100/70 px-4 py-3 text-sm text-ink leading-relaxed placeholder:text-muted/60 focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all resize-y"
+              ></textarea>
+            </div>
+
+            <div>
+              <label
+                for="notePlan"
+                class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1.5"
+              >
+                Indicaciones / Receta / Plan de cuidado
+              </label>
+              <textarea
+                id="notePlan"
+                rows="3"
+                placeholder="Tratamiento indicado, dosis, exámenes solicitados y signos de alarma explicados al paciente..."
+                class="w-full rounded-2xl border border-sand bg-cream-100/70 px-4 py-3 text-sm text-ink leading-relaxed placeholder:text-muted/60 focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all resize-y"
+              ></textarea>
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2 border-t border-sand/70">
+              <button
+                type="button"
+                id="cancelWriteNoteBtn"
+                class="rounded-full border border-sand bg-cream-50 hover:bg-cream-200/70 text-ink text-sm font-medium px-5 py-2.5 transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                class="inline-flex items-center justify-center gap-2 rounded-full bg-sage-600 hover:bg-sage-700 text-cream-50 text-sm font-semibold px-6 py-2.5 shadow-soft transition-all active:scale-[0.98] cursor-pointer"
+              >
+                <span>Guardar en historial</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== MODAL: NUEVO PACIENTE ==================== -->
+  <div
+    id="newPatientModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-ink/45 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="newPatientTitle"
+  >
+    <div class="modal-panel w-full max-w-lg rounded-3xl bg-cream-50 border border-sand shadow-floating overflow-hidden">
+      <div class="px-6 py-5 border-b border-sand flex items-center justify-between bg-cream-100/70">
+        <div>
+          <h3 id="newPatientTitle" class="font-serif text-2xl font-semibold text-ink">
+            Registrar paciente
+          </h3>
+          <p class="text-xs text-muted mt-0.5">
+            Solo los datos esenciales para abrir su expediente
+          </p>
+        </div>
+        <button
+          type="button"
+          id="closeNewPatientModalBtn"
+          aria-label="Cerrar"
+          class="w-9 h-9 rounded-full hover:bg-sand/60 text-muted hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <Icon name="close" class="w-5 h-5" strokeWidth={2} />
+        </button>
+      </div>
+
+      <form id="newPatientForm" class="p-6 space-y-4">
+        <div>
+          <label
+            for="npName"
+            class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1"
+          >
+            Nombre completo *
+          </label>
+          <input
+            id="npName"
+            type="text"
+            required
+            placeholder="Ej. María Pérez López"
+            class="w-full rounded-xl border border-sand bg-cream-100/70 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label
+              for="npAge"
+              class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1"
+            >
+              Edad *
+            </label>
+            <input
+              id="npAge"
+              type="number"
+              min="0"
+              max="120"
+              required
+              placeholder="Ej. 38"
+              class="w-full rounded-xl border border-sand bg-cream-100/70 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100"
+            />
+          </div>
+          <div>
+            <label
+              for="npDni"
+              class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1"
+            >
+              DNI *
+            </label>
+            <input
+              id="npDni"
+              type="text"
+              inputmode="numeric"
+              maxlength="8"
+              required
+              placeholder="Ej. 45123456"
+              class="w-full rounded-xl border border-sand bg-cream-100/70 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label
+              for="npPhone"
+              class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1"
+            >
+              Celular (WhatsApp) *
+            </label>
+            <input
+              id="npPhone"
+              type="tel"
+              inputmode="numeric"
+              maxlength="9"
+              required
+              placeholder="Ej. 987654321"
+              class="w-full rounded-xl border border-sand bg-cream-100/70 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100"
+            />
+          </div>
+          <div>
+            <label
+              for="npEmail"
+              class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1"
+            >
+              Correo (opcional)
+            </label>
+            <input
+              id="npEmail"
+              type="email"
+              placeholder="correo@ejemplo.com"
+              class="w-full rounded-xl border border-sand bg-cream-100/70 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label
+            for="npAllergies"
+            class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1"
+          >
+            Alergias (separadas por coma, opcional)
+          </label>
+          <input
+            id="npAllergies"
+            type="text"
+            placeholder="Ej. Penicilina, ibuprofeno"
+            class="w-full rounded-xl border border-sand bg-cream-100/70 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100"
+          />
+        </div>
+
+        <div>
+          <label
+            for="npConditions"
+            class="block text-[11px] uppercase tracking-wider font-semibold text-muted mb-1"
+          >
+            Antecedentes / Condiciones (separadas por coma, opcional)
+          </label>
+          <input
+            id="npConditions"
+            type="text"
+            placeholder="Ej. Hipertensión, gastritis"
+            class="w-full rounded-xl border border-sand bg-cream-100/70 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100"
+          />
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            id="cancelNewPatientBtn"
+            class="rounded-full border border-sand bg-cream-50 hover:bg-cream-200/70 text-ink text-sm font-medium px-5 py-2.5 transition-colors cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="rounded-full bg-sage-600 hover:bg-sage-700 text-cream-50 text-sm font-semibold px-6 py-2.5 shadow-soft transition-all active:scale-[0.98] cursor-pointer"
+          >
+            Guardar paciente
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de confirmación -->
+  <div id="patientsToast" class="fixed bottom-6 right-6 z-50 hidden">
+    <div class="toast-enter rounded-2xl bg-sage-800 text-cream-50 px-5 py-3 shadow-soft text-sm font-medium flex items-center gap-2.5 border border-sage-700">
+      <svg
+        class="w-4 h-4 text-sage-200 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <span id="patientsToastMsg">Cambios guardados</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { DEFAULT_PATIENTS, PATIENTS_STORAGE_KEY } from '@data/patients-defaults';
+  import { initGlassDatePickers } from '@lib/datepicker';
+  import { clearSession } from '@lib/auth';
+  import type { ConsultaModalidad, Paciente } from '@app-types/patients';
+
+  const cloneDefaults = (): Paciente[] =>
+    JSON.parse(JSON.stringify(DEFAULT_PATIENTS)) as Paciente[];
+
+  const loadPatients = (): Paciente[] => {
+    try {
+      const saved = localStorage.getItem(PATIENTS_STORAGE_KEY);
+      if (saved) return JSON.parse(saved) as Paciente[];
+    } catch {
+      // ignore storage errors
+    }
+    return cloneDefaults();
+  };
+
+  let patients: Paciente[] = loadPatients();
+  const initialQuery = new URLSearchParams(window.location.search).get('paciente')?.trim().toLowerCase();
+  const matchedPatient = initialQuery
+    ? patients.find(
+        (p) => p.id.toLowerCase() === initialQuery || p.nombre.toLowerCase() === initialQuery,
+      )
+    : undefined;
+  let selectedId: string = matchedPatient?.id ?? patients[0]?.id ?? '';
+  let searchQuery = '';
+  let activeDetailTab: 'history' | 'write' = 'history';
+  let toastTimer: number | undefined;
+
+  const persistPatients = () => {
+    try {
+      localStorage.setItem(PATIENTS_STORAGE_KEY, JSON.stringify(patients));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const escapeHtml = (value: string): string =>
+    value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+
+  const formatDate = (iso: string): string => {
+    if (!iso) return '';
+    const parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    const months = [
+      'ene',
+      'feb',
+      'mar',
+      'abr',
+      'may',
+      'jun',
+      'jul',
+      'ago',
+      'sep',
+      'oct',
+      'nov',
+      'dic',
+    ];
+    const mIdx = Number.parseInt(parts[1], 10) - 1;
+    return `${parts[2]} ${months[mIdx] ?? parts[1]} ${parts[0]}`;
+  };
+
+  const todayIso = (): string => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+  const showToast = (message: string) => {
+    const toast = document.getElementById('patientsToast');
+    const msgEl = document.getElementById('patientsToastMsg');
+    if (!toast || !msgEl) return;
+    msgEl.textContent = message;
+    toast.classList.remove('hidden');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.classList.add('hidden');
+    }, 2400);
+  };
+
+  const getSelectedPatient = (): Paciente | undefined =>
+    patients.find((p) => p.id === selectedId) ?? patients[0];
+
+  const getFilteredPatients = (): Paciente[] => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return patients;
+    return patients.filter(
+      (p) =>
+        p.nombre.toLowerCase().includes(q) ||
+        p.dni.includes(q) ||
+        p.telefono.includes(q),
+    );
+  };
+
+  const setDetailTab = (tab: 'history' | 'write') => {
+    activeDetailTab = tab;
+    const panelHistory = document.getElementById('panelHistory');
+    const panelWrite = document.getElementById('panelWriteNote');
+    const tabHistory = document.getElementById('detailTabHistory');
+    const tabWrite = document.getElementById('detailTabWrite');
+    const activeCls =
+      'px-4 sm:px-5 py-2 rounded-xl text-sm font-semibold transition-all bg-cream-50 text-sage-800 shadow-sm cursor-pointer whitespace-nowrap';
+    const inactiveCls =
+      'px-4 sm:px-5 py-2 rounded-xl text-sm font-medium transition-all text-muted hover:text-ink cursor-pointer whitespace-nowrap';
+
+    if (tab === 'write') {
+      panelHistory?.classList.add('hidden');
+      panelWrite?.classList.remove('hidden');
+      if (tabWrite) tabWrite.className = activeCls;
+      if (tabHistory) tabHistory.className = inactiveCls;
+      const dateEl = document.getElementById('noteDate') as HTMLInputElement | null;
+      if (dateEl && !dateEl.value) {
+        dateEl.value = todayIso();
+        dateEl.dispatchEvent(new Event('datepicker:sync'));
+      }
+      document.getElementById('noteReason')?.focus();
+    } else {
+      panelWrite?.classList.add('hidden');
+      panelHistory?.classList.remove('hidden');
+      if (tabHistory) tabHistory.className = activeCls;
+      if (tabWrite) tabWrite.className = inactiveCls;
+    }
+  };
+
+  const renderPatientsList = () => {
+    const listEl = document.getElementById('patientsList');
+    const countEl = document.getElementById('patientsCount');
+    if (!listEl) return;
+
+    const filtered = getFilteredPatients();
+    if (countEl) {
+      countEl.textContent =
+        filtered.length === patients.length
+          ? `${patients.length} registrados`
+          : `${filtered.length} de ${patients.length} pacientes`;
+    }
+
+    if (!filtered.length) {
+      listEl.innerHTML = `
+        <div class="rounded-2xl border border-sand/70 bg-cream-100/60 p-5 text-center text-xs text-muted">
+          No se encontraron pacientes con "${escapeHtml(searchQuery)}".
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = filtered
+      .map((p) => {
+        const isActive = p.id === selectedId;
+        const lastVisit = p.historial[0]?.fecha ? formatDate(p.historial[0].fecha) : 'Sin visitas';
+        return `
+          <button
+            type="button"
+            data-select-patient="${escapeHtml(p.id)}"
+            class="w-full text-left rounded-2xl border p-4 transition-all cursor-pointer ${
+              isActive
+                ? 'bg-sage-100/90 border-sage-400 shadow-sm'
+                : 'bg-cream-100/50 border-sand/80 hover:border-sage-300 hover:bg-cream-100'
+            }"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-semibold text-sm text-ink truncate">${escapeHtml(p.nombre)}</p>
+                <p class="text-xs text-muted mt-0.5">${p.edad} años • DNI ${escapeHtml(p.dni)}</p>
+              </div>
+              <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                isActive ? 'bg-sage-600 text-cream-50' : 'bg-cream-50 border border-sand text-sage-800'
+              }">
+                ${p.historial.length} ${p.historial.length === 1 ? 'nota' : 'notas'}
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-2 mt-2.5 pt-2.5 border-t border-sand/60 text-[11px] text-muted">
+              <span>Última: ${escapeHtml(lastVisit)}</span>
+              ${
+                p.alergias.length
+                  ? `<span class="rounded-full bg-terracotta-50 text-terracotta-500 px-2 py-0.5 font-medium">Alergia</span>`
+                  : ''
+              }
+            </div>
+          </button>
+        `;
+      })
+      .join('');
+  };
+
+  const renderPatientDetail = () => {
+    const headerCard = document.getElementById('patientHeaderCard');
+    const timelineEl = document.getElementById('historyTimeline');
+    const writeSubtitle = document.getElementById('writeNotePatientSubtitle');
+    const patient = getSelectedPatient();
+
+    if (!headerCard || !timelineEl) return;
+
+    if (!patient) {
+      headerCard.innerHTML = `<p class="text-sm text-muted">Selecciona o registra un paciente para ver su historial.</p>`;
+      timelineEl.innerHTML = '';
+      return;
+    }
+
+    if (writeSubtitle) {
+      writeSubtitle.textContent = `Nueva nota clínica para ${patient.nombre} (${patient.edad} años).`;
+    }
+
+    const allergyBadges = patient.alergias.length
+      ? patient.alergias
+          .map(
+            (a) =>
+              `<span class="inline-flex items-center rounded-full bg-terracotta-50 border border-terracotta-100 text-terracotta-500 text-xs font-semibold px-3 py-1">Alergia: ${escapeHtml(a)}</span>`,
+          )
+          .join('')
+      : `<span class="inline-flex items-center rounded-full bg-cream-100 border border-sand text-muted text-xs font-medium px-3 py-1">Sin alergias registradas</span>`;
+
+    const conditionBadges = patient.antecedentes
+      .map(
+        (c) =>
+          `<span class="inline-flex items-center rounded-full bg-sage-100 border border-sage-200 text-sage-800 text-xs font-medium px-3 py-1">${escapeHtml(c)}</span>`,
+      )
+      .join('');
+
+    headerCard.innerHTML = `
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-ink leading-tight">
+              ${escapeHtml(patient.nombre)}
+            </h2>
+            <span class="rounded-full bg-cream-100 border border-sand px-2.5 py-0.5 text-[11px] font-mono text-muted">
+              ${escapeHtml(patient.id)}
+            </span>
+          </div>
+          <p class="text-sm text-muted">
+            ${patient.edad} años • DNI ${escapeHtml(patient.dni)} • ${escapeHtml(patient.telefono)}${
+              patient.correo ? ` • ${escapeHtml(patient.correo)}` : ''
+            }
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            href="https://wa.me/51${encodeURIComponent(patient.telefono)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center rounded-full border border-sand bg-cream-50 hover:bg-sage-50 text-ink text-xs font-semibold px-4 py-2 transition-colors whitespace-nowrap"
+          >
+            WhatsApp
+          </a>
+          <button
+            type="button"
+            data-jump-write
+            class="inline-flex items-center rounded-full bg-sage-600 hover:bg-sage-700 text-cream-50 text-xs font-semibold px-4 py-2 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            + Nota
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mt-5 pt-4 border-t border-sand/70">
+        ${allergyBadges}
+        ${conditionBadges}
+      </div>
+    `;
+
+    if (!patient.historial.length) {
+      timelineEl.innerHTML = `
+        <div class="rounded-2xl border border-dashed border-sand bg-cream-100/50 p-8 text-center space-y-2">
+          <p class="text-sm font-medium text-ink">Aún no hay notas registradas para este paciente</p>
+          <p class="text-xs text-muted">Usa "Escribir nota" para registrar la primera consulta.</p>
+        </div>
+      `;
+      return;
+    }
+
+    timelineEl.innerHTML = patient.historial
+      .map((nota) => {
+        const badgeCls =
+          nota.modalidad === 'A domicilio'
+            ? 'bg-terracotta-50 text-terracotta-500 border-terracotta-100'
+            : nota.modalidad === 'Seguimiento'
+              ? 'bg-cream-200/80 text-ink border-sand'
+              : 'bg-sage-100 text-sage-800 border-sage-200';
+
+        return `
+          <article class="relative pl-6 sm:pl-8 pb-1 border-l-2 border-sage-200">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-sage-600 ring-4 ring-cream-50"></span>
+            <div class="rounded-2xl border border-sand/90 bg-cream-100/55 p-5 space-y-3.5 hover:border-sage-300 transition-colors">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-semibold text-ink">${escapeHtml(formatDate(nota.fecha))}</span>
+                  <span class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badgeCls}">
+                    ${escapeHtml(nota.modalidad)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  data-delete-note="${escapeHtml(nota.id)}"
+                  class="text-[11px] font-medium text-muted hover:text-terracotta-500 transition-colors cursor-pointer"
+                >
+                  Eliminar
+                </button>
+              </div>
+
+              <h4 class="font-semibold text-base text-ink">${escapeHtml(nota.motivo)}</h4>
+
+              <div class="space-y-3 text-sm leading-relaxed">
+                <div>
+                  <span class="block text-[10px] uppercase tracking-wider font-semibold text-muted mb-1">
+                    Notas clínicas / Evolución
+                  </span>
+                  <p class="text-ink/90 whitespace-pre-line">${escapeHtml(nota.notas)}</p>
+                </div>
+
+                ${
+                  nota.indicaciones
+                    ? `
+                  <div class="rounded-xl bg-cream-50 border border-sand/80 p-3.5">
+                    <span class="block text-[10px] uppercase tracking-wider font-semibold text-sage-700 mb-1">
+                      Indicaciones / Plan de cuidado
+                    </span>
+                    <p class="text-ink/90 text-sm whitespace-pre-line">${escapeHtml(nota.indicaciones)}</p>
+                  </div>
+                `
+                    : ''
+                }
+              </div>
+
+              ${
+                nota.proximoControl
+                  ? `
+                <div class="pt-2 border-t border-sand/60 flex items-center gap-2 text-xs text-sage-800 font-medium">
+                  <span>Próximo control sugerido:</span>
+                  <span class="font-semibold">${escapeHtml(formatDate(nota.proximoControl))}</span>
+                </div>
+              `
+                  : ''
+              }
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  };
+
+  const renderAll = () => {
+    renderPatientsList();
+    renderPatientDetail();
+  };
+
+  document.getElementById('patientSearchInput')?.addEventListener('input', (event) => {
+    searchQuery = (event.target as HTMLInputElement).value;
+    renderPatientsList();
+  });
+
+  document.getElementById('patientsList')?.addEventListener('click', (event) => {
+    const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
+      '[data-select-patient]',
+    );
+    const id = btn?.dataset.selectPatient;
+    if (!id) return;
+    selectedId = id;
+    renderAll();
+    if (window.innerWidth < 1024) {
+      document.getElementById('patientDetailSection')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
+  });
+
+  document.getElementById('backToListBtn')?.addEventListener('click', () => {
+    document.getElementById('patientSearchInput')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  });
+
+  document
+    .getElementById('detailTabHistory')
+    ?.addEventListener('click', () => setDetailTab('history'));
+  document
+    .getElementById('detailTabWrite')
+    ?.addEventListener('click', () => setDetailTab('write'));
+  document.getElementById('quickWriteBtn')?.addEventListener('click', () => setDetailTab('write'));
+  document
+    .getElementById('cancelWriteNoteBtn')
+    ?.addEventListener('click', () => setDetailTab('history'));
+
+  document.getElementById('patientHeaderCard')?.addEventListener('click', (event) => {
+    const jump = (event.target as HTMLElement | null)?.closest('[data-jump-write]');
+    if (jump) setDetailTab('write');
+  });
+
+  document.getElementById('historyTimeline')?.addEventListener('click', (event) => {
+    const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
+      '[data-delete-note]',
+    );
+    const noteId = btn?.dataset.deleteNote;
+    const patient = getSelectedPatient();
+    if (!noteId || !patient) return;
+    patient.historial = patient.historial.filter((n) => n.id !== noteId);
+    persistPatients();
+    renderAll();
+    showToast('Nota eliminada del historial');
+  });
+
+  document.getElementById('newNoteForm')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const patient = getSelectedPatient();
+    if (!patient) return;
+
+    const dateEl = document.getElementById('noteDate') as HTMLInputElement | null;
+    const modEl = document.getElementById('noteModality') as HTMLSelectElement | null;
+    const nextEl = document.getElementById('noteNextControl') as HTMLInputElement | null;
+    const reasonEl = document.getElementById('noteReason') as HTMLInputElement | null;
+    const bodyEl = document.getElementById('noteBody') as HTMLTextAreaElement | null;
+    const planEl = document.getElementById('notePlan') as HTMLTextAreaElement | null;
+
+    const motivo = reasonEl?.value.trim() ?? '';
+    const notas = bodyEl?.value.trim() ?? '';
+    if (!motivo || !notas) return;
+
+    patient.historial.unshift({
+      id: `NOT-${Date.now()}`,
+      fecha: dateEl?.value || todayIso(),
+      modalidad: (modEl?.value as ConsultaModalidad) || 'Teleconsulta',
+      motivo,
+      notas,
+      indicaciones: planEl?.value.trim() ?? '',
+      proximoControl: nextEl?.value || undefined,
+    });
+
+    persistPatients();
+    if (reasonEl) reasonEl.value = '';
+    if (bodyEl) bodyEl.value = '';
+    if (planEl) planEl.value = '';
+    if (nextEl) {
+      nextEl.value = '';
+      nextEl.dispatchEvent(new Event('datepicker:sync'));
+    }
+
+    renderAll();
+    setDetailTab('history');
+    showToast('Nota guardada en el historial');
+  });
+
+  const newPatientModal = document.getElementById('newPatientModal');
+  const openModal = () => {
+    newPatientModal?.classList.remove('hidden');
+    newPatientModal?.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
+  };
+  const closeModal = () => {
+    newPatientModal?.classList.add('hidden');
+    newPatientModal?.classList.remove('flex');
+    document.body.classList.remove('overflow-hidden');
+  };
+
+  document.getElementById('openNewPatientBtn')?.addEventListener('click', openModal);
+  document.getElementById('closeNewPatientModalBtn')?.addEventListener('click', closeModal);
+  document.getElementById('cancelNewPatientBtn')?.addEventListener('click', closeModal);
+
+  document.getElementById('newPatientForm')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const nameEl = document.getElementById('npName') as HTMLInputElement | null;
+    const ageEl = document.getElementById('npAge') as HTMLInputElement | null;
+    const dniEl = document.getElementById('npDni') as HTMLInputElement | null;
+    const phoneEl = document.getElementById('npPhone') as HTMLInputElement | null;
+    const emailEl = document.getElementById('npEmail') as HTMLInputElement | null;
+    const allergiesEl = document.getElementById('npAllergies') as HTMLInputElement | null;
+    const condsEl = document.getElementById('npConditions') as HTMLInputElement | null;
+
+    const splitTags = (raw: string): string[] =>
+      raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+    const newPatient: Paciente = {
+      id: `PAC-${Math.floor(200 + Math.random() * 799)}`,
+      nombre: nameEl?.value.trim() ?? '',
+      edad: Number.parseInt(ageEl?.value ?? '0', 10) || 0,
+      dni: dniEl?.value.trim() ?? '',
+      telefono: phoneEl?.value.trim() ?? '',
+      correo: emailEl?.value.trim() ?? '',
+      alergias: splitTags(allergiesEl?.value ?? ''),
+      antecedentes: splitTags(condsEl?.value ?? ''),
+      historial: [],
+    };
+
+    patients.unshift(newPatient);
+    selectedId = newPatient.id;
+    persistPatients();
+
+    (event.target as HTMLFormElement).reset();
+    closeModal();
+    renderAll();
+    setDetailTab('write');
+    showToast(`Paciente ${newPatient.nombre} registrado`);
+  });
+
+  document.getElementById('patientsLogoutBtn')?.addEventListener('click', () => {
+    clearSession();
+    window.location.replace('/login');
+  });
+
+  renderAll();
+  setDetailTab(activeDetailTab);
+  initGlassDatePickers();
+</script>
