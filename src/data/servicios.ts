@@ -128,17 +128,7 @@ export const cuentasBancarias: CuentaBancaria[] = [
   },
 ];
 
-export const diasEjemplo: DiaAgenda[] = [
-  { shortLabel: 'Lun 28', fullLabel: 'Lun 28 Dic' },
-  { shortLabel: 'Mar 29', fullLabel: 'Mar 29 Dic' },
-  { shortLabel: 'Mié 30', fullLabel: 'Mié 30 Dic' },
-];
+// Las fechas y horarios disponibles se cargan desde Firebase Firestore.
+export const diasEjemplo: DiaAgenda[] = [];
 
-export const horariosEjemplo: HorarioAgenda[] = [
-  { label: '09:00 a. m.', disponible: true },
-  { label: '10:30 a. m.', disponible: true },
-  { label: '04:00 p. m.', disponible: true },
-  { label: '05:00 p. m.', disponible: true },
-  { label: '06:00 p. m.', disponible: true },
-  { label: '07:00 p. m.', disponible: false },
-];
+export const horariosEjemplo: HorarioAgenda[] = [];

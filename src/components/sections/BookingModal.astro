@@ -119,11 +119,11 @@ import { siteConfig } from '@data/site';
           <div class="rounded-2xl bg-sage-50 border border-sage-200/80 p-3.5 text-xs text-sage-800 leading-relaxed">
             <strong>Resumen:</strong> Teleconsulta virtual de 35 min el{' '}
             <span id="summaryDate" class="font-semibold">
-              {diasEjemplo[0].fullLabel}
+              {diasEjemplo[0]?.fullLabel ?? 'Por confirmar'}
             </span>{' '}
             a las{' '}
             <span id="summaryTime" class="font-semibold">
-              {horariosEjemplo[0].label}
+              {horariosEjemplo[0]?.label ?? 'Por confirmar'}
             </span>
             . En el siguiente paso podrás elegir tu medio de pago.
           </div>
