@@ -44,11 +44,6 @@ import { siteConfig } from '@data/site';
         </div>
       </div>
 
-      <div class="rounded-2xl bg-sage-50 border border-sage-200/80 px-4 py-3 text-xs text-sage-800 flex items-center justify-between gap-2">
-        <span>Modo maqueta (Firebase pendiente)</span>
-        <span class="font-mono font-semibold text-sage-900 shrink-0">admin / admin</span>
-      </div>
-
       <form id="loginForm" class="space-y-4" novalidate>
         <div>
           <label
@@ -62,7 +57,7 @@ import { siteConfig } from '@data/site';
             name="username"
             type="text"
             autocomplete="username"
-            placeholder="admin o correo@ejemplo.com"
+            placeholder="correo@dominio.com"
             class="w-full rounded-xl border border-sand bg-cream-100/70 px-4 py-3 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:bg-cream-50 focus:border-sage-600 focus:ring-2 focus:ring-sage-100 transition-all"
           />
         </div>
@@ -206,16 +201,13 @@ import { siteConfig } from '@data/site';
     </div>
 
     <p class="text-center text-xs text-muted">
-      {siteConfig.brandTitle} • Listo para integrar con Firebase Authentication
+      {siteConfig.brandTitle}
     </p>
   </div>
 </section>
 
 <script>
-  import { getSafeNextUrl, isAuthenticated, setSession } from '@lib/auth';
-
-  const DEMO_USER = 'admin';
-  const DEMO_PASS = 'admin';
+  import { getSafeNextUrl, isAuthenticated } from '@lib/auth';
 
   if (isAuthenticated()) {
     window.location.replace(getSafeNextUrl('/admin'));
@@ -255,7 +247,7 @@ import { siteConfig } from '@data/site';
 
   document.getElementById('forgotPasswordBtn')?.addEventListener('click', () => {
     showAlert(
-      'En modo maqueta usa las credenciales demo: admin / admin. La recuperación se habilitará con Firebase.',
+      'Contacta al administrador del sistema para restablecer tu contraseña.',
       'info',
     );
   });
@@ -264,7 +256,7 @@ import { siteConfig } from '@data/site';
     btn.addEventListener('click', () => {
       const provider = btn.dataset.socialProvider ?? 'proveedor';
       showAlert(
-        `El inicio de sesión con ${provider} está listo como maqueta y se activará al conectar Firebase Authentication.`,
+        `El inicio de sesión con ${provider} aún no está disponible.`,
         'info',
       );
     });
@@ -280,16 +272,9 @@ import { siteConfig } from '@data/site';
       return;
     }
 
-    if (user === DEMO_USER && pass === DEMO_PASS) {
-      setSession(user, Boolean(rememberInput?.checked));
-      showAlert('Acceso correcto. Redirigiendo al panel...', 'success');
-      const target = getSafeNextUrl('/admin');
-      window.setTimeout(() => {
-        window.location.replace(target);
-      }, 400);
-      return;
-    }
-
-    showAlert('Usuario o contraseña incorrectos. Prueba con admin / admin.', 'error');
+    showAlert(
+      'El inicio de sesión requiere configurar Firebase Authentication.',
+      'error',
+    );
   });
 </script>
