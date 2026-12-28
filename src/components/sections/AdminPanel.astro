@@ -392,7 +392,11 @@ import Icon from '@components/ui/Icon.astro';
   import { initGlassDatePickers } from '@lib/datepicker';
   import { logoutAdmin, verifyAdminUser } from '@lib/auth';
   import { auth } from '@lib/firebase';
-  import { loadAdminStateFromFirestore, syncAdminStateToFirestore } from '@lib/firestore';
+  import {
+    loadAdminStateFromFirestore,
+    subscribeAppointments,
+    syncAdminStateToFirestore,
+  } from '@lib/firestore';
   import { onAuthStateChanged } from 'firebase/auth';
   import type { AdminState, AppointmentStatus } from '@app-types/admin';
 
@@ -1014,6 +1018,7 @@ import Icon from '@components/ui/Icon.astro';
   initGlassDatePickers();
 
   let adminLoaded = false;
+  let unsubscribeAppointments: (() => void) | undefined;
   onAuthStateChanged(auth, async (user) => {
     if (!user || adminLoaded) return;
     const isAdmin = await verifyAdminUser(user);
@@ -1026,9 +1031,25 @@ import Icon from '@components/ui/Icon.astro';
       renderWeeklySchedule();
       renderBlockedDates();
       renderAppointments();
+
+      unsubscribeAppointments = subscribeAppointments(
+        (appointments) => {
+          state.appointments = appointments;
+          persistedSnapshot.appointments = JSON.parse(JSON.stringify(appointments));
+          renderKPIs();
+          renderAppointments();
+        },
+        (err) => {
+          console.error('Error escuchando citas en tiempo real:', err);
+        },
+      );
     } catch (err) {
       console.error('Error cargando datos desde Firestore:', err);
       showToast('No se pudieron cargar los datos de Firestore.');
     }
+  });
+
+  window.addEventListener('beforeunload', () => {
+    unsubscribeAppointments?.();
   });
 </script>

@@ -3,8 +3,10 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  onSnapshot,
   setDoc,
   writeBatch,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '@lib/firebase';
 import { DEFAULT_ADMIN_STATE } from '@data/admin-defaults';
@@ -67,6 +69,24 @@ export async function loadAdminStateFromFirestore(): Promise<AdminState> {
     blockedDates,
     appointments,
   };
+}
+
+export function subscribeAppointments(
+  onChange: (appointments: AdminAppointment[]) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  return onSnapshot(
+    collection(db, 'appointments'),
+    (snap) => {
+      const appointments = snap.docs
+        .map((d) => d.data() as AdminAppointment)
+        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+      onChange(appointments);
+    },
+    (err) => {
+      onError?.(err);
+    },
+  );
 }
 
 export async function syncAdminStateToFirestore(
