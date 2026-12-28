@@ -473,7 +473,7 @@ import Icon from '@components/ui/Icon.astro';
 <script>
   import { DEFAULT_PATIENTS, PATIENTS_STORAGE_KEY } from '@data/patients-defaults';
   import { initGlassDatePickers } from '@lib/datepicker';
-  import { clearSession } from '@lib/auth';
+  import { logoutAdmin } from '@lib/auth';
   import type { ConsultaModalidad, Paciente } from '@app-types/patients';
 
   const cloneDefaults = (): Paciente[] =>
@@ -978,8 +978,8 @@ import Icon from '@components/ui/Icon.astro';
     showToast(`Paciente ${newPatient.nombre} registrado`);
   });
 
-  document.getElementById('patientsLogoutBtn')?.addEventListener('click', () => {
-    clearSession();
+  document.getElementById('patientsLogoutBtn')?.addEventListener('click', async () => {
+    await logoutAdmin();
     window.location.replace('/login');
   });
 

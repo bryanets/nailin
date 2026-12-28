@@ -390,7 +390,7 @@ import Icon from '@components/ui/Icon.astro';
   import { ADMIN_STORAGE_KEY, DEFAULT_ADMIN_STATE } from '@data/admin-defaults';
   import { computeRangeSlots } from '@lib/schedule';
   import { initGlassDatePickers } from '@lib/datepicker';
-  import { clearSession } from '@lib/auth';
+  import { logoutAdmin } from '@lib/auth';
   import type { AdminState, AppointmentStatus } from '@app-types/admin';
 
   type FilterMode = 'all' | 'pending_payment' | 'confirmed';
@@ -1008,8 +1008,8 @@ import Icon from '@components/ui/Icon.astro';
   renderWeeklySchedule();
   renderBlockedDates();
   renderAppointments();
-  document.getElementById('adminLogoutBtn')?.addEventListener('click', () => {
-    clearSession();
+  document.getElementById('adminLogoutBtn')?.addEventListener('click', async () => {
+    await logoutAdmin();
     window.location.replace('/login');
   });
 

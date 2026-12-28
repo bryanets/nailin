@@ -21,21 +21,7 @@ const fullTitle = buildPageTitle(title);
     <meta name="description" content={description} />
     {protectedRoute && (
       <script is:inline>
-        (function () {
-          try {
-            var key = 'dra_nailin_demo_auth';
-            var raw = sessionStorage.getItem(key) || localStorage.getItem(key);
-            var parsed = raw ? JSON.parse(raw) : null;
-            if (!parsed || !parsed.user) {
-              document.documentElement.style.visibility = 'hidden';
-              var next = encodeURIComponent(window.location.pathname + window.location.search);
-              window.location.replace('/login?next=' + next);
-            }
-          } catch (e) {
-            document.documentElement.style.visibility = 'hidden';
-            window.location.replace('/login');
-          }
-        })();
+        document.documentElement.style.visibility = 'hidden';
       </script>
     )}
     <link rel="icon" type="image/webp" href="/favicon.webp" />
@@ -52,6 +38,13 @@ const fullTitle = buildPageTitle(title);
   </head>
   <body class="min-h-screen antialiased selection:bg-sage-200 selection:text-sage-900">
     <slot />
+
+    {protectedRoute && (
+      <script>
+        import { requireAdminAuth } from '@lib/auth';
+        requireAdminAuth();
+      </script>
+    )}
 
     <script>
       const revealElements = document.querySelectorAll<HTMLElement>('.reveal');

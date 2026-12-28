@@ -1,50 +1,54 @@
-export const AUTH_SESSION_KEY = 'dra_nailin_demo_auth';
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '@lib/firebase';
 
-export interface DemoSession {
-  user: string;
-  loggedAt: string;
-}
-
-export function getSession(): DemoSession | null {
-  try {
-    const raw =
-      sessionStorage.getItem(AUTH_SESSION_KEY) ?? localStorage.getItem(AUTH_SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<DemoSession>;
-    if (!parsed || typeof parsed.user !== 'string' || !parsed.user) return null;
-    return {
-      user: parsed.user,
-      loggedAt: typeof parsed.loggedAt === 'string' ? parsed.loggedAt : '',
-    };
-  } catch {
-    return null;
+export class NotAdminError extends Error {
+  constructor() {
+    super('Este usuario no tiene permisos de administración.');
+    this.name = 'NotAdminError';
   }
 }
 
-export function isAuthenticated(): boolean {
-  return getSession() !== null;
-}
-
-export function setSession(user: string, remember: boolean): void {
-  const payload = JSON.stringify({ user, loggedAt: new Date().toISOString() });
+export async function verifyAdminUser(user: User): Promise<boolean> {
   try {
-    // Clear the other store so only the chosen persistence holds the session
-    sessionStorage.removeItem(AUTH_SESSION_KEY);
-    localStorage.removeItem(AUTH_SESSION_KEY);
-    const storage = remember ? localStorage : sessionStorage;
-    storage.setItem(AUTH_SESSION_KEY, payload);
+    const adminDoc = await getDoc(doc(db, 'admins', user.uid));
+    return adminDoc.exists();
   } catch {
-    // ignore storage errors
+    return false;
   }
 }
 
-export function clearSession(): void {
-  try {
-    sessionStorage.removeItem(AUTH_SESSION_KEY);
-    localStorage.removeItem(AUTH_SESSION_KEY);
-  } catch {
-    // ignore storage errors
+export async function loginAdmin(
+  email: string,
+  password: string,
+  remember: boolean,
+): Promise<User> {
+  const persistence = remember ? browserLocalPersistence : browserSessionPersistence;
+  await setPersistence(auth, persistence);
+  const credential = await signInWithEmailAndPassword(auth, email, password);
+  const isAdmin = await verifyAdminUser(credential.user);
+  if (!isAdmin) {
+    await signOut(auth);
+    throw new NotAdminError();
   }
+  return credential.user;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email);
+}
+
+export async function logoutAdmin(): Promise<void> {
+  await signOut(auth);
 }
 
 export function getSafeNextUrl(fallback = '/admin'): string {
@@ -54,4 +58,39 @@ export function getSafeNextUrl(fallback = '/admin'): string {
     return next;
   }
   return fallback;
+}
+
+export function redirectIfAuthenticatedAdmin(fallback = '/admin'): void {
+  const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    unsubscribe();
+    if (!user) return;
+    const isAdmin = await verifyAdminUser(user);
+    if (isAdmin) {
+      window.location.replace(getSafeNextUrl(fallback));
+    } else {
+      await signOut(auth);
+    }
+  });
+}
+
+export function requireAdminAuth(): void {
+  document.documentElement.style.visibility = 'hidden';
+  const redirectToLogin = () => {
+    const next = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.replace('/login?next=' + next);
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      redirectToLogin();
+      return;
+    }
+    const isAdmin = await verifyAdminUser(user);
+    if (!isAdmin) {
+      await signOut(auth);
+      redirectToLogin();
+      return;
+    }
+    document.documentElement.style.visibility = 'visible';
+  });
 }

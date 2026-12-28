@@ -161,11 +161,15 @@ import { siteConfig } from '@data/site';
 </section>
 
 <script>
-  import { getSafeNextUrl, isAuthenticated } from '@lib/auth';
+  import {
+    getSafeNextUrl,
+    loginAdmin,
+    NotAdminError,
+    redirectIfAuthenticatedAdmin,
+    requestPasswordReset,
+  } from '@lib/auth';
 
-  if (isAuthenticated()) {
-    window.location.replace(getSafeNextUrl('/admin'));
-  }
+  redirectIfAuthenticatedAdmin('/admin');
 
   const form = document.getElementById('loginForm') as HTMLFormElement | null;
   const userInput = document.getElementById('loginUser') as HTMLInputElement | null;
@@ -199,26 +203,53 @@ import { siteConfig } from '@data/site';
     eyeClosed?.classList.toggle('hidden', !isHidden);
   });
 
-  document.getElementById('forgotPasswordBtn')?.addEventListener('click', () => {
-    showAlert(
-      'Contacta al administrador del sistema para restablecer tu contraseña.',
-      'info',
-    );
+  document.getElementById('forgotPasswordBtn')?.addEventListener('click', async () => {
+    const email = userInput?.value.trim() ?? '';
+    if (!email) {
+      showAlert('Ingresa tu correo electrónico para enviarte el enlace de recuperación.', 'info');
+      userInput?.focus();
+      return;
+    }
+    try {
+      await requestPasswordReset(email);
+      showAlert('Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.', 'success');
+    } catch {
+      showAlert('No se pudo enviar el correo de recuperación. Verifica el correo ingresado.', 'error');
+    }
   });
 
-  form?.addEventListener('submit', (event) => {
+  form?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const user = userInput?.value.trim() ?? '';
+    const email = userInput?.value.trim() ?? '';
     const pass = passInput?.value ?? '';
 
-    if (!user || !pass) {
-      showAlert('Por favor ingresa tu usuario y contraseña.', 'error');
+    if (!email || !pass) {
+      showAlert('Por favor ingresa tu correo y contraseña.', 'error');
       return;
     }
 
-    showAlert(
-      'El inicio de sesión requiere configurar Firebase Authentication.',
-      'error',
-    );
+    const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      await loginAdmin(email, pass, Boolean(rememberInput?.checked));
+      showAlert('Acceso correcto. Redirigiendo al panel...', 'success');
+      window.location.replace(getSafeNextUrl('/admin'));
+    } catch (error) {
+      if (error instanceof NotAdminError) {
+        showAlert('Esta cuenta no tiene permisos para ingresar al sistema.', 'error');
+      } else {
+        const code = (error as { code?: string })?.code ?? '';
+        if (code === 'auth/too-many-requests') {
+          showAlert('Demasiados intentos. Espera unos minutos e inténtalo nuevamente.', 'error');
+        } else if (code === 'auth/invalid-email') {
+          showAlert('El formato del correo electrónico no es válido.', 'error');
+        } else {
+          showAlert('Correo o contraseña incorrectos.', 'error');
+        }
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 </script>
