@@ -47,15 +47,12 @@ import { siteConfig } from '@data/site';
       >
         Login
       </a>
-      <Button
-        variant="primary"
-        size="sm"
-        openBooking="teleconsulta"
-        class="hidden md:inline-flex whitespace-nowrap"
-      >
-        <span>Agendar mi cita</span>
-        <Icon name="arrow-right" class="w-4 h-4" strokeWidth={2} />
-      </Button>
+      <div class="hidden md:inline-flex">
+        <Button variant="primary" size="sm" openBooking="teleconsulta" class="whitespace-nowrap">
+          <span>Agendar mi cita</span>
+          <Icon name="arrow-right" class="w-4 h-4" strokeWidth={2} />
+        </Button>
+      </div>
     </div>
   </div>
 </header>
