@@ -9,6 +9,7 @@ export const siteConfig: SiteConfig = {
   experiencia: '+9 años',
   email: 'nailin.inga@gmail.com',
   linkedin: 'https://www.linkedin.com/in/naiingamayta',
+  facebook: 'https://www.facebook.com/Nailin.MelanY',
   whatsappParts: ['51', '948', '486', '895'],
   description:
     'Dra. Nailin Inga Mayta, médica especialista en Medicina Familiar y Comunitaria (CMP N.° 78552). Teleconsulta y atención a domicilio en Lima.',

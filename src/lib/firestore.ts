@@ -182,6 +182,24 @@ export async function loadPatientsFromFirestore(): Promise<Paciente[]> {
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 
+export function subscribePatients(
+  onChange: (patients: Paciente[]) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  return onSnapshot(
+    collection(db, 'pacientes'),
+    (snap) => {
+      const patients = snap.docs
+        .map((d) => d.data() as Paciente)
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      onChange(patients);
+    },
+    (err) => {
+      onError?.(err);
+    },
+  );
+}
+
 export async function syncPatientsToFirestore(
   next: Paciente[],
   prev: Paciente[],

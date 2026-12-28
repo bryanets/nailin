@@ -393,7 +393,8 @@ import Icon from '@components/ui/Icon.astro';
   import { logoutAdmin, verifyAdminUser } from '@lib/auth';
   import { auth } from '@lib/firebase';
   import {
-    loadAdminStateFromFirestore,
+    loadPublicAvailability,
+    subscribePatients,
     subscribeAppointments,
     syncAdminStateToFirestore,
   } from '@lib/firestore';
@@ -407,6 +408,9 @@ import Icon from '@components/ui/Icon.astro';
 
   let state: AdminState = cloneState(DEFAULT_ADMIN_STATE);
   let persistedSnapshot: AdminState = cloneState(state);
+  let registeredPhones = new Set<string>();
+  let patientsReady = false;
+  const normalizePhone = (value: string): string => value.replace(/\D/g, '');
   let currentFilter: FilterMode = 'all';
   let selectedGenDayIds: string[] = ['monday'];
   let toastTimer: number | undefined;
@@ -683,30 +687,62 @@ import Icon from '@components/ui/Icon.astro';
     const getActionGroup = (
       id: string,
       patientName: string,
+      patientPhone: string,
       status: AppointmentStatus,
       fullWidth = false,
     ) => {
-      const historyUrl = `/pacientes?paciente=${encodeURIComponent(patientName)}`;
+      const normPhone = normalizePhone(patientPhone);
+      const isRegistered = normPhone.length > 0 && registeredPhones.has(normPhone);
+      const patientActionUrl = isRegistered
+        ? `/pacientes?telefono=${encodeURIComponent(normPhone)}`
+        : `/pacientes?registrar=1&nombre=${encodeURIComponent(patientName)}&telefono=${encodeURIComponent(normPhone)}`;
       const btnBase = fullWidth ? 'flex-1 justify-center py-2.5 px-3' : 'justify-center py-1.5 px-3';
+      const patientActionHtml = !patientsReady
+        ? `<span
+            class="inline-flex items-center gap-1.5 ${btnBase} text-xs font-medium text-muted/70 whitespace-nowrap select-none"
+            aria-busy="true"
+          >
+            <span class="w-3 h-3 rounded-full border-2 border-sand border-t-muted animate-spin"></span>
+            <span>Verificando</span>
+          </span>`
+        : `<a
+            href="${patientActionUrl}"
+            title="${
+              isRegistered
+                ? `Ver historial clínico de ${escapeHtml(patientName)}`
+                : `Registrar paciente ${escapeHtml(patientName)}`
+            }"
+            class="inline-flex items-center gap-1.5 ${btnBase} text-xs font-medium ${
+              isRegistered
+                ? 'text-sage-800 hover:bg-sage-50'
+                : 'text-terracotta-500 hover:bg-terracotta-50'
+            } transition-colors whitespace-nowrap"
+          >
+            ${
+              isRegistered
+                ? `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" x2="8" y1="13" y2="13"></line>
+                    <line x1="16" x2="8" y1="17" y2="17"></line>
+                  </svg>
+                  <span>Historial</span>`
+                : `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <line x1="19" x2="19" y1="8" y2="14"></line>
+                    <line x1="22" x2="16" y1="11" y2="11"></line>
+                  </svg>
+                  <span>Registrar</span>`
+            }
+          </a>`;
       return `
         <div
           role="group"
           aria-label="Acciones de cita ${escapeHtml(id)}"
           class="${fullWidth ? 'flex w-full' : 'inline-flex'} items-stretch rounded-full border border-sand bg-cream-50 shadow-sm overflow-hidden divide-x divide-sand/80"
         >
-          <a
-            href="${historyUrl}"
-            title="Ver historial clínico de ${escapeHtml(patientName)}"
-            class="inline-flex items-center gap-1.5 ${btnBase} text-xs font-medium text-sage-800 hover:bg-sage-50 transition-colors whitespace-nowrap"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="16" x2="8" y1="13" y2="13"></line>
-              <line x1="16" x2="8" y1="17" y2="17"></line>
-            </svg>
-            <span>Historial</span>
-          </a>
+          ${patientActionHtml}
           ${
             status === 'pending_payment'
               ? `
@@ -768,7 +804,7 @@ import Icon from '@components/ui/Icon.astro';
             </td>
             <td class="py-4">${getBadge(appt.status)}</td>
             <td class="py-4 text-right whitespace-nowrap">
-              ${getActionGroup(appt.id, appt.patient, appt.status, false)}
+              ${getActionGroup(appt.id, appt.patient, appt.phone, appt.status, false)}
             </td>
           </tr>
         `,
@@ -805,7 +841,7 @@ import Icon from '@components/ui/Icon.astro';
               </div>
 
               <div class="pt-3 border-t border-sand/70">
-                ${getActionGroup(appt.id, appt.patient, appt.status, true)}
+                ${getActionGroup(appt.id, appt.patient, appt.phone, appt.status, true)}
               </div>
             </article>
           `,
@@ -1019,37 +1055,60 @@ import Icon from '@components/ui/Icon.astro';
 
   let adminLoaded = false;
   let unsubscribeAppointments: (() => void) | undefined;
+  let unsubscribePatients: (() => void) | undefined;
   onAuthStateChanged(auth, async (user) => {
     if (!user || adminLoaded) return;
     const isAdmin = await verifyAdminUser(user);
     if (!isAdmin) return;
     adminLoaded = true;
-    try {
-      state = await loadAdminStateFromFirestore();
-      persistedSnapshot = cloneState(state);
-      renderKPIs();
-      renderWeeklySchedule();
-      renderBlockedDates();
-      renderAppointments();
 
-      unsubscribeAppointments = subscribeAppointments(
-        (appointments) => {
-          state.appointments = appointments;
-          persistedSnapshot.appointments = JSON.parse(JSON.stringify(appointments));
-          renderKPIs();
-          renderAppointments();
-        },
-        (err) => {
-          console.error('Error escuchando citas en tiempo real:', err);
-        },
-      );
-    } catch (err) {
-      console.error('Error cargando datos desde Firestore:', err);
-      showToast('No se pudieron cargar los datos de Firestore.');
-    }
+    // 1. Teléfonos registrados en tiempo real desde caché local + Firestore
+    unsubscribePatients = subscribePatients(
+      (loadedPatients) => {
+        registeredPhones = new Set(
+          loadedPatients.map((p) => normalizePhone(p.telefono)).filter(Boolean),
+        );
+        patientsReady = true;
+        renderAppointments();
+      },
+      (err) => {
+        console.error('Error escuchando pacientes desde Firestore:', err);
+        patientsReady = true;
+        renderAppointments();
+      },
+    );
+
+    // 2. Citas en tiempo real de inmediato (sin esperar a otras colecciones)
+    unsubscribeAppointments = subscribeAppointments(
+      (appointments) => {
+        state.appointments = appointments;
+        persistedSnapshot.appointments = JSON.parse(JSON.stringify(appointments));
+        renderKPIs();
+        renderAppointments();
+      },
+      (err) => {
+        console.error('Error escuchando citas en tiempo real:', err);
+        showToast('No se pudieron cargar las citas desde Firestore.');
+      },
+    );
+
+    // 3. Disponibilidad y fechas bloqueadas en paralelo (independiente de citas)
+    void loadPublicAvailability()
+      .then(({ weeklySchedule, blockedDates }) => {
+        state.weeklySchedule = weeklySchedule;
+        state.blockedDates = blockedDates;
+        persistedSnapshot.weeklySchedule = JSON.parse(JSON.stringify(weeklySchedule));
+        persistedSnapshot.blockedDates = JSON.parse(JSON.stringify(blockedDates));
+        renderWeeklySchedule();
+        renderBlockedDates();
+      })
+      .catch((err) => {
+        console.error('Error cargando disponibilidad desde Firestore:', err);
+      });
   });
 
   window.addEventListener('beforeunload', () => {
     unsubscribeAppointments?.();
+    unsubscribePatients?.();
   });
 </script>

@@ -15,6 +15,7 @@ export type IconName =
   | 'phone'
   | 'mail'
   | 'linkedin'
+  | 'facebook'
   | 'card'
   | 'check-circle'
   | 'qr'
@@ -84,6 +85,7 @@ export interface SiteConfig {
   experiencia: string;
   email: string;
   linkedin: string;
+  facebook: string;
   whatsappParts: readonly string[];
   navLinks: readonly NavLink[];
   description: string;

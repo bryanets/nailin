@@ -13,7 +13,19 @@ import { siteConfig } from '@data/site';
     class="pointer-events-none absolute -bottom-24 -left-28 w-[380px] h-[380px] rounded-full bg-terracotta-50/90 blur-3xl"
   ></div>
 
-  <div class="relative w-full max-w-md space-y-6">
+  <div
+    id="authCheckLoader"
+    class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-cream-50"
+    role="status"
+    aria-live="polite"
+  >
+    <div class="w-10 h-10 rounded-full border-2 border-sage-200 border-t-sage-600 animate-spin"></div>
+    <p id="authCheckLoaderText" class="text-sm font-medium text-muted">
+      Verificando sesión...
+    </p>
+  </div>
+
+  <div id="loginCardWrapper" class="relative w-full max-w-md space-y-6 hidden">
     <div class="flex items-center justify-between">
       <a
         href="/"
@@ -169,7 +181,22 @@ import { siteConfig } from '@data/site';
     requestPasswordReset,
   } from '@lib/auth';
 
-  redirectIfAuthenticatedAdmin('/admin');
+  const authLoader = document.getElementById('authCheckLoader');
+  const authLoaderText = document.getElementById('authCheckLoaderText');
+  const loginCardWrapper = document.getElementById('loginCardWrapper');
+
+  const showLoginForm = () => {
+    authLoader?.classList.add('hidden');
+    loginCardWrapper?.classList.remove('hidden');
+  };
+
+  redirectIfAuthenticatedAdmin(
+    '/admin',
+    showLoginForm,
+    () => {
+      if (authLoaderText) authLoaderText.textContent = 'Redirigiendo al panel...';
+    },
+  );
 
   const form = document.getElementById('loginForm') as HTMLFormElement | null;
   const userInput = document.getElementById('loginUser') as HTMLInputElement | null;
@@ -228,12 +255,28 @@ import { siteConfig } from '@data/site';
       return;
     }
 
-    const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-    if (submitBtn) submitBtn.disabled = true;
+    const submitBtn = document.getElementById('loginSubmitBtn') as HTMLButtonElement | null;
+    const originalBtnHtml = submitBtn?.innerHTML ?? '';
+    const setSubmitting = (submitting: boolean) => {
+      if (!submitBtn) return;
+      submitBtn.disabled = submitting;
+      submitBtn.classList.toggle('opacity-80', submitting);
+      submitBtn.classList.toggle('cursor-wait', submitting);
+      submitBtn.innerHTML = submitting
+        ? `<span class="w-4 h-4 rounded-full border-2 border-cream-50/40 border-t-cream-50 animate-spin" aria-hidden="true"></span><span>Ingresando...</span>`
+        : originalBtnHtml;
+    };
 
+    alertEl?.classList.add('hidden');
+    setSubmitting(true);
+
+    let redirected = false;
     try {
       await loginAdmin(email, pass, Boolean(rememberInput?.checked));
-      showAlert('Acceso correcto. Redirigiendo al panel...', 'success');
+      redirected = true;
+      if (authLoaderText) authLoaderText.textContent = 'Redirigiendo al panel...';
+      loginCardWrapper?.classList.add('hidden');
+      authLoader?.classList.remove('hidden');
       window.location.replace(getSafeNextUrl('/admin'));
     } catch (error) {
       if (error instanceof NotAdminError) {
@@ -249,7 +292,7 @@ import { siteConfig } from '@data/site';
         }
       }
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      if (!redirected) setSubmitting(false);
     }
   });
 </script>

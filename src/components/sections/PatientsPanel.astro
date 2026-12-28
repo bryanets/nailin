@@ -474,7 +474,7 @@ import Icon from '@components/ui/Icon.astro';
   import { initGlassDatePickers } from '@lib/datepicker';
   import { logoutAdmin, verifyAdminUser } from '@lib/auth';
   import { auth } from '@lib/firebase';
-  import { loadPatientsFromFirestore, syncPatientsToFirestore } from '@lib/firestore';
+  import { subscribePatients, syncPatientsToFirestore } from '@lib/firestore';
   import { onAuthStateChanged } from 'firebase/auth';
   import type { ConsultaModalidad, Paciente } from '@app-types/patients';
 
@@ -483,7 +483,12 @@ import Icon from '@components/ui/Icon.astro';
 
   let patients: Paciente[] = [];
   let persistedPatients: Paciente[] = [];
-  const initialQuery = new URLSearchParams(window.location.search).get('paciente')?.trim().toLowerCase();
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialQuery = urlParams.get('paciente')?.trim().toLowerCase();
+  const initialPhone = (urlParams.get('telefono') ?? '').replace(/\D/g, '');
+  const initialName = urlParams.get('nombre')?.trim() ?? '';
+  const shouldOpenRegister = urlParams.get('registrar') === '1';
+  const normalizePhone = (value: string): string => value.replace(/\D/g, '');
   let selectedId = '';
   let searchQuery = '';
   let activeDetailTab: 'history' | 'write' = 'history';
@@ -929,6 +934,10 @@ import Icon from '@components/ui/Icon.astro';
   document.getElementById('closeNewPatientModalBtn')?.addEventListener('click', closeModal);
   document.getElementById('cancelNewPatientBtn')?.addEventListener('click', closeModal);
 
+  document.getElementById('npDni')?.addEventListener('input', (event) => {
+    (event.currentTarget as HTMLInputElement).setCustomValidity('');
+  });
+
   document.getElementById('newPatientForm')?.addEventListener('submit', (event) => {
     event.preventDefault();
     const nameEl = document.getElementById('npName') as HTMLInputElement | null;
@@ -945,11 +954,25 @@ import Icon from '@components/ui/Icon.astro';
         .map((s) => s.trim())
         .filter(Boolean);
 
+    const normalizedDni = (dniEl?.value ?? '').replace(/\D/g, '');
+    const duplicateDni =
+      normalizedDni.length > 0
+        ? patients.find((p) => p.dni.replace(/\D/g, '') === normalizedDni)
+        : undefined;
+    if (duplicateDni) {
+      dniEl?.setCustomValidity(`Ya existe un paciente registrado con este DNI (${duplicateDni.nombre}).`);
+      dniEl?.reportValidity();
+      dniEl?.focus();
+      showToast(`El DNI ${normalizedDni} ya está registrado (${duplicateDni.nombre})`);
+      return;
+    }
+    dniEl?.setCustomValidity('');
+
     const newPatient: Paciente = {
       id: `PAC-${Math.floor(200 + Math.random() * 799)}`,
       nombre: nameEl?.value.trim() ?? '',
       edad: Number.parseInt(ageEl?.value ?? '0', 10) || 0,
-      dni: dniEl?.value.trim() ?? '',
+      dni: normalizedDni || (dniEl?.value.trim() ?? ''),
       telefono: phoneEl?.value.trim() ?? '',
       correo: emailEl?.value.trim() ?? '',
       alergias: splitTags(allergiesEl?.value ?? ''),
@@ -977,25 +1000,65 @@ import Icon from '@components/ui/Icon.astro';
   setDetailTab(activeDetailTab);
   initGlassDatePickers();
 
+  // Abrir y precargar el modal de registro de inmediato al venir desde "Registrar"
+  if (shouldOpenRegister) {
+    const nameEl = document.getElementById('npName') as HTMLInputElement | null;
+    const phoneEl = document.getElementById('npPhone') as HTMLInputElement | null;
+    if (nameEl && initialName) nameEl.value = initialName;
+    if (phoneEl && initialPhone) phoneEl.value = initialPhone.slice(0, 9);
+    openModal();
+  }
+
   let patientsLoaded = false;
+  let hasResolvedInitialSelection = false;
+  let unsubscribePatients: (() => void) | undefined;
   onAuthStateChanged(auth, async (user) => {
     if (!user || patientsLoaded) return;
     const isAdmin = await verifyAdminUser(user);
     if (!isAdmin) return;
     patientsLoaded = true;
-    try {
-      patients = await loadPatientsFromFirestore();
-      persistedPatients = clonePatients(patients);
-      const matched = initialQuery
-        ? patients.find(
-            (p) => p.id.toLowerCase() === initialQuery || p.nombre.toLowerCase() === initialQuery,
-          )
-        : undefined;
-      selectedId = matched?.id ?? patients[0]?.id ?? '';
-      renderAll();
-    } catch (err) {
-      console.error('Error cargando pacientes desde Firestore:', err);
-      showToast('No se pudieron cargar los pacientes desde Firestore.');
-    }
+
+    // Suscripción en tiempo real respaldada por IndexedDB (respuesta instantánea + sync live)
+    unsubscribePatients = subscribePatients(
+      (nextPatients) => {
+        patients = nextPatients;
+        persistedPatients = clonePatients(nextPatients);
+
+        if (!hasResolvedInitialSelection) {
+          hasResolvedInitialSelection = true;
+          const matchedByPhone = initialPhone
+            ? patients.find((p) => normalizePhone(p.telefono) === initialPhone)
+            : undefined;
+          const matched =
+            matchedByPhone ??
+            (initialQuery
+              ? patients.find(
+                  (p) =>
+                    p.id.toLowerCase() === initialQuery ||
+                    p.nombre.toLowerCase() === initialQuery,
+                )
+              : undefined);
+          selectedId = matched?.id ?? patients[0]?.id ?? '';
+
+          // Si llegó con ?registrar=1 y el celular ya existe, cerrar el modal y mostrar su historial
+          if (shouldOpenRegister && matchedByPhone) {
+            closeModal();
+            showToast(`El paciente ${matchedByPhone.nombre} ya está registrado`);
+          }
+        } else if (!patients.some((p) => p.id === selectedId)) {
+          selectedId = patients[0]?.id ?? '';
+        }
+
+        renderAll();
+      },
+      (err) => {
+        console.error('Error escuchando pacientes en tiempo real:', err);
+        showToast('No se pudieron cargar los pacientes desde Firestore.');
+      },
+    );
+  });
+
+  window.addEventListener('beforeunload', () => {
+    unsubscribePatients?.();
   });
 </script>

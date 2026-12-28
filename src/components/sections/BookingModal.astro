@@ -571,7 +571,7 @@ import { siteConfig } from '@data/site';
       }
     };
 
-    const generateReservation = async () => {
+    const generateReservation = () => {
       if ((websiteTrapEl?.value.trim() ?? '') !== '') return;
 
       const name = patientNameEl?.value.trim() ?? '';
@@ -604,25 +604,6 @@ import { siteConfig } from '@data/site';
         ? selectedTimeSlot
         : '09:00';
 
-      try {
-        const { createPublicAppointment } = await import('@lib/firestore');
-        await createPublicAppointment({
-          id: state.code,
-          patient: name,
-          phone,
-          modality:
-            state.modality === 'teleconsulta'
-              ? 'Teleconsulta'
-              : `A domicilio (${district})`,
-          price: state.modality === 'teleconsulta' ? 80 : 150,
-          date: apptDate,
-          time: apptTime,
-          status: 'pending_payment',
-        });
-      } catch (err) {
-        console.error('Error guardando pre-reserva en Firestore:', err);
-      }
-
       const payload = {
         modality: state.modality,
         name,
@@ -636,12 +617,33 @@ import { siteConfig } from '@data/site';
         whatsappBtn.href = buildWhatsAppUrl(phoneParts, buildWhatsAppMessage(payload));
       }
 
+      // Mostrar el paso 2 de inmediato sin esperar la respuesta de red
       modalStep1?.classList.add('hidden');
       modalStep2?.classList.remove('hidden');
       if (modalStepBadge) modalStepBadge.textContent = 'Paso 2 de 2';
       if (modalSubtitle) {
         modalSubtitle.textContent = 'Realiza tu pago y envía el comprobante por WhatsApp';
       }
+
+      // Guardar la pre-reserva en Firestore en segundo plano
+      const newAppointment = {
+        id: state.code,
+        patient: name,
+        phone,
+        modality:
+          state.modality === 'teleconsulta'
+            ? 'Teleconsulta'
+            : `A domicilio (${district})`,
+        price: state.modality === 'teleconsulta' ? 80 : 150,
+        date: apptDate,
+        time: apptTime,
+        status: 'pending_payment' as const,
+      };
+      void import('@lib/firestore')
+        .then(({ createPublicAppointment }) => createPublicAppointment(newAppointment))
+        .catch((err) => {
+          console.error('Error guardando pre-reserva en Firestore:', err);
+        });
     };
 
     scheduleBackgroundPrefetch();

@@ -8,7 +8,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { clearIndexedDbPersistence, doc, getDoc, terminate } from 'firebase/firestore';
 import { auth, db } from '@lib/firebase';
 
 export class NotAdminError extends Error {
@@ -18,13 +18,56 @@ export class NotAdminError extends Error {
   }
 }
 
-export async function verifyAdminUser(user: User): Promise<boolean> {
+const ADMIN_CHECK_CACHE_KEY = 'dra_nailin_admin_uid';
+const verifiedUidPromises = new Map<string, Promise<boolean>>();
+
+const readCachedAdminUid = (): string | null => {
   try {
-    const adminDoc = await getDoc(doc(db, 'admins', user.uid));
-    return adminDoc.exists();
+    return sessionStorage.getItem(ADMIN_CHECK_CACHE_KEY);
   } catch {
-    return false;
+    return null;
   }
+};
+
+const writeCachedAdminUid = (uid: string | null): void => {
+  try {
+    if (uid) {
+      sessionStorage.setItem(ADMIN_CHECK_CACHE_KEY, uid);
+    } else {
+      sessionStorage.removeItem(ADMIN_CHECK_CACHE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+};
+
+export async function verifyAdminUser(user: User, forceRefresh = false): Promise<boolean> {
+  if (!forceRefresh && readCachedAdminUid() === user.uid) {
+    return true;
+  }
+  const inFlight = !forceRefresh ? verifiedUidPromises.get(user.uid) : undefined;
+  if (inFlight) return inFlight;
+
+  const checkPromise = getDoc(doc(db, 'admins', user.uid))
+    .then((adminDoc) => {
+      const exists = adminDoc.exists();
+      if (exists) {
+        writeCachedAdminUid(user.uid);
+      } else {
+        writeCachedAdminUid(null);
+      }
+      return exists;
+    })
+    .catch(() => {
+      writeCachedAdminUid(null);
+      return false;
+    })
+    .finally(() => {
+      verifiedUidPromises.delete(user.uid);
+    });
+
+  verifiedUidPromises.set(user.uid, checkPromise);
+  return checkPromise;
 }
 
 export async function loginAdmin(
@@ -35,8 +78,9 @@ export async function loginAdmin(
   const persistence = remember ? browserLocalPersistence : browserSessionPersistence;
   await setPersistence(auth, persistence);
   const credential = await signInWithEmailAndPassword(auth, email, password);
-  const isAdmin = await verifyAdminUser(credential.user);
+  const isAdmin = await verifyAdminUser(credential.user, true);
   if (!isAdmin) {
+    writeCachedAdminUid(null);
     await signOut(auth);
     throw new NotAdminError();
   }
@@ -48,7 +92,15 @@ export async function requestPasswordReset(email: string): Promise<void> {
 }
 
 export async function logoutAdmin(): Promise<void> {
+  writeCachedAdminUid(null);
+  verifiedUidPromises.clear();
   await signOut(auth);
+  try {
+    await terminate(db);
+    await clearIndexedDbPersistence(db);
+  } catch {
+    // ignore if another tab holds the persistence lock
+  }
 }
 
 export function getSafeNextUrl(fallback = '/admin'): string {
@@ -60,15 +112,24 @@ export function getSafeNextUrl(fallback = '/admin'): string {
   return fallback;
 }
 
-export function redirectIfAuthenticatedAdmin(fallback = '/admin'): void {
+export function redirectIfAuthenticatedAdmin(
+  fallback = '/admin',
+  onUnauthenticated?: () => void,
+  onRedirecting?: () => void,
+): void {
   const unsubscribe = onAuthStateChanged(auth, async (user) => {
     unsubscribe();
-    if (!user) return;
+    if (!user) {
+      onUnauthenticated?.();
+      return;
+    }
     const isAdmin = await verifyAdminUser(user);
     if (isAdmin) {
+      onRedirecting?.();
       window.location.replace(getSafeNextUrl(fallback));
     } else {
       await signOut(auth);
+      onUnauthenticated?.();
     }
   });
 }
