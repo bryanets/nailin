@@ -711,7 +711,7 @@ import Icon from '@components/ui/Icon.astro';
           </p>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center flex-wrap gap-2 shrink-0">
           <a
             href="https://wa.me/51${encodeURIComponent(patient.telefono)}"
             target="_blank"
@@ -726,6 +726,14 @@ import Icon from '@components/ui/Icon.astro';
             class="inline-flex items-center rounded-full bg-sage-600 hover:bg-sage-700 text-cream-50 text-xs font-semibold px-4 py-2 transition-colors cursor-pointer whitespace-nowrap"
           >
             + Nota
+          </button>
+          <button
+            type="button"
+            data-delete-patient
+            title="Eliminar paciente ${escapeHtml(patient.nombre)}"
+            class="inline-flex items-center rounded-full border border-terracotta-100 bg-terracotta-50 hover:bg-terracotta-100 text-terracotta-500 text-xs font-semibold px-4 py-2 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Eliminar
           </button>
         </div>
       </div>
@@ -861,8 +869,24 @@ import Icon from '@components/ui/Icon.astro';
     ?.addEventListener('click', () => setDetailTab('history'));
 
   document.getElementById('patientHeaderCard')?.addEventListener('click', (event) => {
-    const jump = (event.target as HTMLElement | null)?.closest('[data-jump-write]');
-    if (jump) setDetailTab('write');
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('[data-jump-write]')) {
+      setDetailTab('write');
+      return;
+    }
+    if (target?.closest('[data-delete-patient]')) {
+      const patient = getSelectedPatient();
+      if (!patient) return;
+      const confirmed = window.confirm(
+        `El paciente ${patient.nombre} (DNI ${patient.dni}) y todo su historial serán eliminados permanentemente. ¿Deseas continuar?`,
+      );
+      if (!confirmed) return;
+      patients = patients.filter((p) => p.id !== patient.id);
+      selectedId = patients[0]?.id ?? '';
+      persistPatients();
+      renderAll();
+      showToast(`Paciente ${patient.nombre} eliminado`);
+    }
   });
 
   document.getElementById('historyTimeline')?.addEventListener('click', (event) => {
