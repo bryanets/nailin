@@ -471,42 +471,32 @@ import Icon from '@components/ui/Icon.astro';
 </div>
 
 <script>
-  import { DEFAULT_PATIENTS, PATIENTS_STORAGE_KEY } from '@data/patients-defaults';
   import { initGlassDatePickers } from '@lib/datepicker';
-  import { logoutAdmin } from '@lib/auth';
+  import { logoutAdmin, verifyAdminUser } from '@lib/auth';
+  import { auth } from '@lib/firebase';
+  import { loadPatientsFromFirestore, syncPatientsToFirestore } from '@lib/firestore';
+  import { onAuthStateChanged } from 'firebase/auth';
   import type { ConsultaModalidad, Paciente } from '@app-types/patients';
 
-  const cloneDefaults = (): Paciente[] =>
-    JSON.parse(JSON.stringify(DEFAULT_PATIENTS)) as Paciente[];
+  const clonePatients = (list: Paciente[]): Paciente[] =>
+    JSON.parse(JSON.stringify(list)) as Paciente[];
 
-  const loadPatients = (): Paciente[] => {
-    try {
-      const saved = localStorage.getItem(PATIENTS_STORAGE_KEY);
-      if (saved) return JSON.parse(saved) as Paciente[];
-    } catch {
-      // ignore storage errors
-    }
-    return cloneDefaults();
-  };
-
-  let patients: Paciente[] = loadPatients();
+  let patients: Paciente[] = [];
+  let persistedPatients: Paciente[] = [];
   const initialQuery = new URLSearchParams(window.location.search).get('paciente')?.trim().toLowerCase();
-  const matchedPatient = initialQuery
-    ? patients.find(
-        (p) => p.id.toLowerCase() === initialQuery || p.nombre.toLowerCase() === initialQuery,
-      )
-    : undefined;
-  let selectedId: string = matchedPatient?.id ?? patients[0]?.id ?? '';
+  let selectedId = '';
   let searchQuery = '';
   let activeDetailTab: 'history' | 'write' = 'history';
   let toastTimer: number | undefined;
 
   const persistPatients = () => {
-    try {
-      localStorage.setItem(PATIENTS_STORAGE_KEY, JSON.stringify(patients));
-    } catch {
-      // ignore storage errors
-    }
+    const nextSnapshot = clonePatients(patients);
+    const prevSnapshot = persistedPatients;
+    persistedPatients = nextSnapshot;
+    syncPatientsToFirestore(nextSnapshot, prevSnapshot).catch((err) => {
+      console.error('Error guardando pacientes en Firestore:', err);
+      showToast('No se pudo guardar en Firestore. Revisa tu conexión.');
+    });
   };
 
   const escapeHtml = (value: string): string =>
@@ -986,4 +976,26 @@ import Icon from '@components/ui/Icon.astro';
   renderAll();
   setDetailTab(activeDetailTab);
   initGlassDatePickers();
+
+  let patientsLoaded = false;
+  onAuthStateChanged(auth, async (user) => {
+    if (!user || patientsLoaded) return;
+    const isAdmin = await verifyAdminUser(user);
+    if (!isAdmin) return;
+    patientsLoaded = true;
+    try {
+      patients = await loadPatientsFromFirestore();
+      persistedPatients = clonePatients(patients);
+      const matched = initialQuery
+        ? patients.find(
+            (p) => p.id.toLowerCase() === initialQuery || p.nombre.toLowerCase() === initialQuery,
+          )
+        : undefined;
+      selectedId = matched?.id ?? patients[0]?.id ?? '';
+      renderAll();
+    } catch (err) {
+      console.error('Error cargando pacientes desde Firestore:', err);
+      showToast('No se pudieron cargar los pacientes desde Firestore.');
+    }
+  });
 </script>

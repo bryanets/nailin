@@ -387,38 +387,34 @@ import Icon from '@components/ui/Icon.astro';
 </div>
 
 <script>
-  import { ADMIN_STORAGE_KEY, DEFAULT_ADMIN_STATE } from '@data/admin-defaults';
+  import { DEFAULT_ADMIN_STATE } from '@data/admin-defaults';
   import { computeRangeSlots } from '@lib/schedule';
   import { initGlassDatePickers } from '@lib/datepicker';
-  import { logoutAdmin } from '@lib/auth';
+  import { logoutAdmin, verifyAdminUser } from '@lib/auth';
+  import { auth } from '@lib/firebase';
+  import { loadAdminStateFromFirestore, syncAdminStateToFirestore } from '@lib/firestore';
+  import { onAuthStateChanged } from 'firebase/auth';
   import type { AdminState, AppointmentStatus } from '@app-types/admin';
 
   type FilterMode = 'all' | 'pending_payment' | 'confirmed';
 
-  const cloneDefaults = (): AdminState =>
-    JSON.parse(JSON.stringify(DEFAULT_ADMIN_STATE)) as AdminState;
+  const cloneState = (value: AdminState): AdminState =>
+    JSON.parse(JSON.stringify(value)) as AdminState;
 
-  const loadState = (): AdminState => {
-    try {
-      const saved = localStorage.getItem(ADMIN_STORAGE_KEY);
-      if (saved) return JSON.parse(saved) as AdminState;
-    } catch {
-      // ignore storage errors
-    }
-    return cloneDefaults();
-  };
-
-  let state: AdminState = loadState();
+  let state: AdminState = cloneState(DEFAULT_ADMIN_STATE);
+  let persistedSnapshot: AdminState = cloneState(state);
   let currentFilter: FilterMode = 'all';
   let selectedGenDayIds: string[] = ['monday'];
   let toastTimer: number | undefined;
 
   const persistState = () => {
-    try {
-      localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore storage errors
-    }
+    const nextSnapshot = cloneState(state);
+    const prevSnapshot = persistedSnapshot;
+    persistedSnapshot = nextSnapshot;
+    syncAdminStateToFirestore(nextSnapshot, prevSnapshot).catch((err) => {
+      console.error('Error guardando agenda en Firestore:', err);
+      showToast('No se pudo guardar en Firestore. Revisa tu conexión.');
+    });
   };
 
   const escapeHtml = (value: string): string =>
@@ -1016,4 +1012,23 @@ import Icon from '@components/ui/Icon.astro';
   renderGeneratorDays();
   updateGeneratorPreview();
   initGlassDatePickers();
+
+  let adminLoaded = false;
+  onAuthStateChanged(auth, async (user) => {
+    if (!user || adminLoaded) return;
+    const isAdmin = await verifyAdminUser(user);
+    if (!isAdmin) return;
+    adminLoaded = true;
+    try {
+      state = await loadAdminStateFromFirestore();
+      persistedSnapshot = cloneState(state);
+      renderKPIs();
+      renderWeeklySchedule();
+      renderBlockedDates();
+      renderAppointments();
+    } catch (err) {
+      console.error('Error cargando datos desde Firestore:', err);
+      showToast('No se pudieron cargar los datos de Firestore.');
+    }
+  });
 </script>
