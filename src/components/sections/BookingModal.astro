@@ -405,12 +405,18 @@ import { siteConfig } from '@data/site';
       if (summaryTimeEl) summaryTimeEl.textContent = state.time;
     };
 
+    let availabilityLoaded = false;
+
     const openModal = (modality: ModalidadId = 'teleconsulta') => {
       goBackToStep1();
       switchModality(modality);
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       document.body.classList.add('overflow-hidden');
+      if (!availabilityLoaded) {
+        availabilityLoaded = true;
+        void loadBookingAvailability();
+      }
     };
 
     const closeModal = () => {
@@ -616,8 +622,6 @@ import { siteConfig } from '@data/site';
         modalSubtitle.textContent = 'Realiza tu pago y envía el comprobante por WhatsApp';
       }
     };
-
-    void loadBookingAvailability();
 
     document.querySelectorAll<HTMLElement>('[data-open-booking]').forEach((trigger) => {
       trigger.addEventListener('click', () => {
