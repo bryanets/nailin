@@ -1,0 +1,314 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Project: web-nai (Dra. Nailin - Consultas Medicas)
+// Edition: Cloud Firestore Standard
+//
+// Authorization Model:
+//   Single-doctor admin model using least privilege.
+//   An authenticated user is considered an admin ONLY if:
+//     1. Their Firebase Auth token has the custom claim `admin == true`, OR
+//     2. A document exists at `/admins/{request.auth.uid}` (managed exclusively
+//        via Firebase Console or Admin SDK; client writes are denied).
+//
+// Collection: admins
+// Document ID: {uid} (Firebase Auth UID)
+// Purpose: Server/console-managed admin allowlist (fallback to custom claim).
+// Access: User can read only their own doc; all client writes denied.
+//
+// Collection: availability_config
+// Document ID: {dayId} (one of: monday..sunday)
+// Source type: WeeklyDaySchedule (src/types/admin.ts)
+// Fields:
+//   - id: string (required, immutable, matches dayId, enum monday..sunday)
+//   - label: string (required, 1..20 chars, e.g. 'Lunes')
+//   - isActive: bool (required)
+//   - slots: list of strings (required, max 24 items, e.g. ['09:00', '10:30'])
+// Access: Public read (non-sensitive schedule for booking modal); admin write.
+//
+// Collection: blocked_dates
+// Document ID: {dateId} (YYYY-MM-DD)
+// Source type: BlockedDate (src/types/admin.ts)
+// Fields:
+//   - date: string (required, immutable, matches dateId, YYYY-MM-DD)
+//   - reason: string (required, 0..200 chars)
+// Access: Public read (non-sensitive calendar blocks); admin write.
+//
+// Collection: appointments
+// Document ID: {appointmentId}
+// Source type: AdminAppointment (src/types/admin.ts)
+// Fields:
+//   - id: string (required, immutable, matches appointmentId, 1..100 chars)
+//   - patient: string (required, 2..120 chars) [PII]
+//   - phone: string (required, 6..25 chars) [PII]
+//   - modality: string (required, 2..60 chars)
+//   - price: number (required, > 0 and <= 10000)
+//   - date: string (required, YYYY-MM-DD)
+//   - time: string (required, HH:MM)
+//   - status: string (required, enum: 'pending_payment' | 'confirmed' | 'cancelled')
+// Access: Admin-only read/update/delete. Validated create allowed for
+//   public bookings ONLY when status == 'pending_payment'.
+//
+// Collection: pacientes
+// Document ID: {pacienteId}
+// Source type: Paciente (src/types/patients.ts)
+// Fields: [SENSITIVE PHI]
+//   - id: string (required, immutable, matches pacienteId, 1..100 chars)
+//   - nombre: string (required, 2..120 chars)
+//   - edad: int (required, 0..130)
+//   - dni: string (required, 6..20 chars)
+//   - telefono: string (required, 6..25 chars)
+//   - correo: string (required, empty or valid email <= 120 chars)
+//   - alergias: list (required, max 50 items)
+//   - antecedentes: list (required, max 50 items)
+//   - historial: list (required, max 200 items; empty when using subcollection)
+// Access: Strictly admin-only read/write.
+//
+// Subcollection: pacientes/{pacienteId}/historial
+// Document ID: {notaId}
+// Source type: NotaClinica (src/types/patients.ts)
+// Fields: [SENSITIVE PHI]
+//   - id: string (required, immutable, matches notaId, 1..100 chars)
+//   - fecha: string (required, YYYY-MM-DD)
+//   - modalidad: string (required, enum: 'Teleconsulta' | 'A domicilio' | 'Seguimiento')
+//   - motivo: string (required, 1..500 chars)
+//   - notas: string (required, 0..10000 chars)
+//   - indicaciones: string (required, 0..5000 chars)
+//   - proximoControl: string (optional, 0..100 chars)
+// Access: Strictly admin-only read/write. Create requires existing parent doc.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user is an authorized doctor/admin.
+    // Supports either a custom claim (`admin: true`) or an admin allowlist doc
+    // at `/admins/{uid}` created via Firebase Console / Admin SDK.
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Check that all required fields are present in the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Check that no extraneous/undeclared fields exist in the resulting document
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Ensure specified immutable fields cannot be modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate a list type and enforce maximum length (DoS protection)
+    function isValidList(list, maxSize) {
+      return list is list && list.size() <= maxSize;
+    }
+
+    // Validate an optional string field if present
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate YYYY-MM-DD date string format
+    // Note: Regex validates format only, not calendar validity (e.g., Feb 31).
+    function isValidIsoDate(dateStr) {
+      return dateStr is string &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    // Validate 24-hour HH:MM time string format
+    function isValidTimeSlot(timeStr) {
+      return timeStr is string &&
+        timeStr.matches("^([01]\\d|2[0-3]):[0-5]\\d$");
+    }
+
+    // ===============================================================
+    // Domain Validators (called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidDaySchedule(data, dayId) {
+      let validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+      return hasOnlyAllowedFields(['id', 'label', 'isActive', 'slots']) &&
+        hasRequiredFields(['id', 'label', 'isActive', 'slots']) &&
+        data.id is string && data.id == dayId && data.id in validDays &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 20 &&
+        data.isActive is bool &&
+        isValidList(data.slots, 24) &&
+        (data.slots.size() == 0 || isValidTimeSlot(data.slots[0]));
+    }
+
+    function isValidBlockedDate(data, dateId) {
+      return hasOnlyAllowedFields(['date', 'reason']) &&
+        hasRequiredFields(['date', 'reason']) &&
+        isValidIsoDate(data.date) && data.date == dateId &&
+        data.reason is string && data.reason.size() >= 0 && data.reason.size() <= 200;
+    }
+
+    function isValidAppointment(data, appointmentId) {
+      let validStatuses = ['pending_payment', 'confirmed', 'cancelled'];
+      return hasOnlyAllowedFields(['id', 'patient', 'phone', 'modality', 'price', 'date', 'time', 'status']) &&
+        hasRequiredFields(['id', 'patient', 'phone', 'modality', 'price', 'date', 'time', 'status']) &&
+        data.id is string && data.id == appointmentId && data.id.size() >= 1 && data.id.size() <= 100 &&
+        data.patient is string && data.patient.size() >= 2 && data.patient.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25 &&
+        data.modality is string && data.modality.size() >= 2 && data.modality.size() <= 60 &&
+        (data.price is int || data.price is float) && data.price > 0 && data.price <= 10000 &&
+        isValidIsoDate(data.date) &&
+        isValidTimeSlot(data.time) &&
+        data.status is string && data.status in validStatuses;
+    }
+
+    function isValidAppointmentStatusTransition() {
+      let prev = resource.data.status;
+      let next = request.resource.data.status;
+      return prev == next ||
+        (prev == 'pending_payment' && next in ['confirmed', 'cancelled']) ||
+        (prev == 'confirmed' && next == 'cancelled') ||
+        (prev == 'cancelled' && next == 'pending_payment');
+    }
+
+    function isValidPaciente(data, pacienteId) {
+      return hasOnlyAllowedFields([
+          'id', 'nombre', 'edad', 'dni', 'telefono',
+          'correo', 'alergias', 'antecedentes', 'historial'
+        ]) &&
+        hasRequiredFields([
+          'id', 'nombre', 'edad', 'dni', 'telefono',
+          'correo', 'alergias', 'antecedentes', 'historial'
+        ]) &&
+        data.id is string && data.id == pacienteId && data.id.size() >= 1 && data.id.size() <= 100 &&
+        data.nombre is string && data.nombre.size() >= 2 && data.nombre.size() <= 120 &&
+        data.edad is int && data.edad >= 0 && data.edad <= 130 &&
+        data.dni is string && data.dni.size() >= 6 && data.dni.size() <= 20 &&
+        data.telefono is string && data.telefono.size() >= 6 && data.telefono.size() <= 25 &&
+        data.correo is string && (
+          data.correo.size() == 0 ||
+          (data.correo.size() <= 120 && isValidEmail(data.correo))
+        ) &&
+        isValidList(data.alergias, 50) &&
+        isValidList(data.antecedentes, 50) &&
+        isValidList(data.historial, 200);
+    }
+
+    function isValidNotaClinica(data, notaId) {
+      let validModalidades = ['Teleconsulta', 'A domicilio', 'Seguimiento'];
+      return hasOnlyAllowedFields([
+          'id', 'fecha', 'modalidad', 'motivo',
+          'notas', 'indicaciones', 'proximoControl'
+        ]) &&
+        hasRequiredFields([
+          'id', 'fecha', 'modalidad', 'motivo',
+          'notas', 'indicaciones'
+        ]) &&
+        data.id is string && data.id == notaId && data.id.size() >= 1 && data.id.size() <= 100 &&
+        isValidIsoDate(data.fecha) &&
+        data.modalidad is string && data.modalidad in validModalidades &&
+        data.motivo is string && data.motivo.size() >= 1 && data.motivo.size() <= 500 &&
+        data.notas is string && data.notas.size() <= 10000 &&
+        data.indicaciones is string && data.indicaciones.size() <= 5000 &&
+        isValidOptionalString('proximoControl', 0, 100);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Admin allowlist: users may check their own membership; no client writes.
+    match /admins/{uid} {
+      allow read: if isAuthenticated() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Weekly availability configuration (public read for booking modal, admin write).
+    match /availability_config/{dayId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidDaySchedule(request.resource.data, dayId);
+      allow update: if isAdmin() &&
+        isValidDaySchedule(request.resource.data, dayId) &&
+        areImmutableFieldsUnchanged(['id']);
+      allow delete: if isAdmin();
+    }
+
+    // Blocked calendar dates (public read for booking modal, admin write).
+    match /blocked_dates/{dateId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidBlockedDate(request.resource.data, dateId);
+      allow update: if isAdmin() &&
+        isValidBlockedDate(request.resource.data, dateId) &&
+        areImmutableFieldsUnchanged(['date']);
+      allow delete: if isAdmin();
+    }
+
+    // Appointments (contains PII: patient name & phone).
+    // - No public read/update/delete.
+    // - Public create allowed ONLY when strictly validated with status == 'pending_payment'.
+    //   NOTE: Before public launch, consider adding Firebase App Check or routing
+    //   public bookings through a Cloud Function for rate limiting and slot conflict checks.
+    match /appointments/{appointmentId} {
+      allow read: if isAdmin();
+      allow create: if isValidAppointment(request.resource.data, appointmentId) &&
+        (isAdmin() || request.resource.data.status == 'pending_payment');
+      allow update: if isAdmin() &&
+        isValidAppointment(request.resource.data, appointmentId) &&
+        areImmutableFieldsUnchanged(['id']) &&
+        isValidAppointmentStatusTransition();
+      allow delete: if isAdmin();
+    }
+
+    // Patients & clinical history (sensitive medical / PHI data).
+    // Strictly admin-only for all operations.
+    match /pacientes/{pacienteId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidPaciente(request.resource.data, pacienteId);
+      allow update: if isAdmin() &&
+        isValidPaciente(request.resource.data, pacienteId) &&
+        areImmutableFieldsUnchanged(['id']);
+      allow delete: if isAdmin();
+
+      match /historial/{notaId} {
+        allow read: if isAdmin();
+        allow create: if isAdmin() &&
+          exists(/databases/$(database)/documents/pacientes/$(pacienteId)) &&
+          isValidNotaClinica(request.resource.data, notaId);
+        allow update: if isAdmin() &&
+          isValidNotaClinica(request.resource.data, notaId) &&
+          areImmutableFieldsUnchanged(['id']);
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Default catch-all deny rule.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
